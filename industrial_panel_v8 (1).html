@@ -1,0 +1,2933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Industrial Panel Simulator v8</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700&display=swap');
+:root{
+  --bg0:#07090d;--bg1:#0f1520;--bg2:#162030;--bg3:#1e2d42;--bg4:#243550;
+  --bd0:#1a2535;--bd1:#243550;--bd2:#304a6a;--bd3:#3d6080;
+  --tx0:#d8e6f0;--tx1:#7a9ab8;--tx2:#3a5570;--tx3:#1e3048;
+  --blue:#4a9eff;--orange:#e07b3a;--green:#2ecc71;--red:#e74c3c;
+  --yellow:#f39c12;--cyan:#5ec9e8;--purple:#a855f7;--white:#ffffff;
+  --live:#00ffaa;
+  --duct-body:#1a2d45;--duct-wall:#253d5a;--duct-lid:#2e4d6e;--duct-lid-hi:#3a6080;
+  --font-mono:'Share Tech Mono',monospace;--font-ui:'Exo 2',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg0);color:var(--tx0);font-family:var(--font-ui);-webkit-user-select:none;user-select:none}
+#app{display:flex;flex-direction:column;height:100vh}
+
+/* TITLEBAR */
+#tbar{height:38px;background:var(--bg1);border-bottom:1px solid var(--bd0);display:flex;align-items:center;padding:0 14px;gap:9px;flex-shrink:0;z-index:200}
+#tbar .logo{width:24px;height:24px;background:linear-gradient(135deg,#4a9eff,#5ec9e8);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+#tbar h1{font-size:13px;font-weight:600;letter-spacing:.03em;white-space:nowrap}
+.badge{font-size:9px;padding:2px 7px;border-radius:3px;font-family:var(--font-mono);font-weight:700;letter-spacing:.05em;white-space:nowrap}
+.b-red{background:rgba(231,76,60,.15);color:#e74c3c;border:1px solid rgba(231,76,60,.4)}
+.b-green{background:rgba(46,204,113,.12);color:#2ecc71;border:1px solid rgba(46,204,113,.35)}
+.b-blue{background:rgba(74,158,255,.1);color:#4a9eff;border:1px solid rgba(74,158,255,.3)}
+.b-cyan{background:rgba(94,201,232,.1);color:#5ec9e8;border:1px solid rgba(94,201,232,.3)}
+#tbar .sp{flex:1}
+
+/* MAIN */
+#main{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+#sb{width:168px;background:var(--bg1);border-right:1px solid var(--bd0);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+#sb-h{padding:8px 12px 6px;border-bottom:1px solid var(--bd0);font-size:9px;font-weight:700;color:var(--tx1);text-transform:uppercase;letter-spacing:.09em}
+#pal{overflow-y:auto;flex:1;padding:6px 7px}
+#pal::-webkit-scrollbar{width:3px}
+#pal::-webkit-scrollbar-thumb{background:var(--bd1);border-radius:2px}
+.ps{margin-bottom:9px}
+.ps-l{font-size:8.5px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;padding-left:3px}
+.pi{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:4px;cursor:grab;border:1px solid var(--bd0);margin-bottom:2px;background:var(--bg2);transition:all .11s}
+.pi:hover{background:var(--bg4);border-color:var(--blue);transform:translateX(2px)}
+.pi:active{cursor:grabbing}
+.pico{width:22px;height:22px;flex-shrink:0}
+.pn{font-size:10.5px;color:var(--tx0);line-height:1.25}
+
+/* WORKSPACE */
+#wsw{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+#ws{flex:1;position:relative;overflow:hidden;background:#060b10}
+#ws-grid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:20px 20px}
+#panel{position:absolute;inset:12px;background:linear-gradient(155deg,#192535 0%,#111d2c 100%);border-radius:8px;border:1.5px solid var(--bd2);box-shadow:inset 0 0 60px rgba(0,0,0,.6),0 0 40px rgba(0,0,0,.7)}
+.dr{position:absolute;left:14px;right:14px;height:9px;background:linear-gradient(180deg,#8aafc8 0%,#607d96 50%,#7a9eb8 100%);border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.acb{position:absolute;top:5px;right:20px;font-size:9px;font-family:var(--font-mono);font-weight:700;color:#e74c3c;background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);border-radius:4px;padding:2px 8px;letter-spacing:.06em}
+
+/* LAYERS */
+#duct-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
+#duct-svg{width:100%;height:100%}
+#wire-layer{position:absolute;inset:0;pointer-events:all;z-index:4}
+#wire-svg{width:100%;height:100%}
+#canvas{position:absolute;inset:0;z-index:6}
+
+/* COMPONENTS */
+.comp{position:absolute;cursor:move;z-index:6}
+.comp-body{border-radius:4px;border:1.5px solid rgba(255,255,255,.1);background:var(--bg3);position:relative;display:flex;align-items:center;justify-content:center;transition:border-color .1s}
+.comp:hover .comp-body{border-color:rgba(255,255,255,.3)}
+.comp.sel .comp-body{border-color:var(--blue);box-shadow:0 0 0 2px rgba(74,158,255,.2),0 0 14px rgba(74,158,255,.1)}
+.comp-id{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:8.5px;color:rgba(255,255,255,.32);white-space:nowrap;font-family:var(--font-mono)}
+.term{position:absolute;width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);background:#050a10;cursor:crosshair;z-index:14;transition:all .1s}
+.term:hover,.term.hot{background:var(--blue);border-color:var(--blue);transform:scale(1.5);z-index:24;box-shadow:0 0 8px var(--blue)}
+.term.active{background:var(--orange);border-color:var(--orange)}
+.term.live{background:var(--live);border-color:var(--live);box-shadow:0 0 6px var(--live)}
+
+/* HINT */
+.hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:rgba(255,255,255,.09);pointer-events:none}
+.hint p{font-size:15px;margin-bottom:5px}.hint small{font-size:11px}
+
+/* TOOLBAR */
+#tb{height:44px;background:var(--bg1);border-top:1px solid var(--bd0);display:flex;align-items:center;gap:5px;padding:0 12px;flex-shrink:0}
+.tbsep{width:1px;height:22px;background:var(--bd0);margin:0 2px}
+#tb button{font-size:11px;font-family:var(--font-ui);font-weight:500;padding:4px 10px;border-radius:4px;border:1px solid var(--bd1);background:var(--bg2);color:var(--tx0);cursor:pointer;transition:all .12s;height:27px;display:flex;align-items:center;gap:4px;white-space:nowrap}
+#tb button:hover{background:var(--bg4);border-color:var(--blue);color:var(--blue)}
+#tb button.on{background:rgba(46,204,113,.1);color:#2ecc71;border-color:rgba(46,204,113,.4)}
+#tb button.red{background:rgba(231,76,60,.08);color:#ff6b5b;border-color:rgba(231,76,60,.3)}
+#tb button.red:hover{background:rgba(231,76,60,.18)}
+#tb button.duct{background:rgba(94,201,232,.08);color:var(--cyan);border-color:rgba(94,201,232,.3)}
+#tb button.duct.lid-open{background:rgba(243,156,18,.1);color:var(--yellow);border-color:rgba(243,156,18,.35)}
+.wdot{width:17px;height:17px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:transform .1s,border-color .1s;flex-shrink:0}
+.wdot:hover{transform:scale(1.25)}
+.wdot.sel{border-color:#fff;box-shadow:0 0 0 1px #fff}
+#simrow{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:10px;font-family:var(--font-mono);color:var(--tx1)}
+#sdot{width:7px;height:7px;border-radius:50%;background:var(--bd1);transition:all .3s}
+#sdot.run{background:#2ecc71;box-shadow:0 0 7px #2ecc71;animation:pd 1.5s ease-in-out infinite}
+@keyframes pd{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* RIGHT PANEL */
+#rp{width:215px;background:var(--bg1);border-left:1px solid var(--bd0);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+#rp-h{padding:9px 12px 7px;border-bottom:1px solid var(--bd0);font-size:9px;font-weight:700;color:var(--tx1);text-transform:uppercase;letter-spacing:.08em}
+#insp{padding:9px 11px;flex:1;overflow-y:auto}
+#insp::-webkit-scrollbar{width:3px}
+#insp::-webkit-scrollbar-thumb{background:var(--bd1);border-radius:2px}
+#fault-panel::-webkit-scrollbar{width:3px}
+#fault-panel::-webkit-scrollbar-thumb{background:var(--bd1);border-radius:2px}
+.pr{margin-bottom:7px}.pl{font-size:8.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.pv{font-size:11.5px;color:var(--tx0);font-weight:500;font-family:var(--font-mono)}
+.pv.on{color:#2ecc71}.pv.off{color:var(--tx1)}
+.trow{display:flex;justify-content:space-between;align-items:center;padding:2.5px 0;border-bottom:.5px solid var(--bd0)}
+.tn{font-size:9.5px;color:var(--tx1);font-family:var(--font-mono)}
+.tv{font-size:9.5px;font-weight:700;color:var(--tx2)}
+.tv.on{color:#00ffaa}.mbox{margin-top:9px;background:var(--bg2);border:1px solid var(--bd1);border-radius:6px;padding:9px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.mbt{font-size:8.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:.07em}
+.mring{width:62px;height:62px;border-radius:50%;border:3px solid var(--bd1);position:relative;display:flex;align-items:center;justify-content:center;transition:border-color .3s}
+.mring.cw{border-color:#2ecc71;box-shadow:0 0 12px rgba(46,204,113,.3)}
+.mring.ccw{border-color:#4a9eff;box-shadow:0 0 12px rgba(74,158,255,.3)}
+.marr{position:absolute;width:100%;height:100%;border-radius:50%;display:flex;align-items:flex-start;justify-content:center;padding-top:3px}
+.marr::after{content:'▲';font-size:9px;color:var(--tx2);transform-origin:center 27px}
+.mring.cw .marr{animation:scw 1.1s linear infinite}
+.mring.ccw .marr{animation:sccw 1.1s linear infinite}
+@keyframes scw{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.fault-flash{animation:blink 0.35s step-end infinite}
+@keyframes sccw{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+.mc{font-size:15px;font-weight:700;color:var(--tx1);font-family:var(--font-mono);z-index:1;transition:color .3s}
+.mring.cw .mc{color:#2ecc71}.mring.ccw .mc{color:#4a9eff}
+.mdl{font-size:11px;font-weight:700;color:var(--tx2);font-family:var(--font-mono);transition:color .3s}
+.mdl.cw{color:#2ecc71}.mdl.ccw{color:#4a9eff}
+.mrpm{font-size:9.5px;color:var(--tx1);font-family:var(--font-mono)}.mrpm span{color:var(--cyan);font-weight:700}
+
+/* STATUSBAR */
+#sbar{height:21px;background:#040710;border-top:1px solid var(--bd0);display:flex;align-items:center;padding:0 12px;gap:14px;font-size:9.5px;font-family:var(--font-mono);color:var(--tx2);flex-shrink:0}
+#sbar .s{display:flex;align-items:center;gap:3px}.s span{color:var(--cyan)}
+
+/* TOOLTIP */
+#tt{position:fixed;background:#040710;color:rgba(255,255,255,.82);font-size:10.5px;font-family:var(--font-mono);padding:4px 9px;border-radius:4px;border:1px solid var(--bd2);pointer-events:none;z-index:9999;display:none;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.7)}
+
+/* DIN RAIL SNAP */
+.comp.snapping .comp-body{border-color:#00ffaa !important;box-shadow:0 0 0 2px rgba(0,255,170,.3),0 0 18px rgba(0,255,170,.15) !important;}
+.din-snap-ghost{position:absolute;pointer-events:none;border:1.5px dashed rgba(0,255,170,.6);border-radius:4px;background:rgba(0,255,170,.04);z-index:5;transition:all .08s;}
+#din-snap-lbl{position:fixed;background:#040710;color:#00ffaa;font-size:10px;font-family:var(--font-mono);padding:3px 8px;border-radius:4px;border:1px solid rgba(0,255,170,.4);pointer-events:none;z-index:9999;display:none;white-space:nowrap;}
+
+/* DIN RAIL CONFIG MODAL */
+#din-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:8000;display:none;align-items:center;justify-content:center;}
+#din-modal-overlay.open{display:flex;}
+#din-modal{background:var(--bg1);border:1px solid var(--bd2);border-radius:8px;padding:18px 20px;width:440px;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.8);}
+#din-modal h2{font-size:12px;font-weight:700;color:var(--tx0);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.din-rail-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;background:var(--bg2);border:1px solid var(--bd0);border-radius:5px;padding:6px 8px;}
+.din-rn{font-size:9px;font-family:var(--font-mono);color:var(--tx2);width:22px;flex-shrink:0;}
+.din-rail-row input[type=range]{flex:1;accent-color:var(--cyan);}
+.din-rail-row input[type=number]{width:56px;background:var(--bg3);border:1px solid var(--bd1);border-radius:3px;color:var(--tx0);font-family:var(--font-mono);font-size:10px;padding:2px 5px;text-align:right;}
+.din-rail-row .din-del{width:20px;height:20px;border-radius:3px;border:1px solid rgba(231,76,60,.3);background:rgba(231,76,60,.08);color:#e74c3c;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1;}
+.din-rail-row .din-del:hover{background:rgba(231,76,60,.22);}
+.din-rail-row .din-lbl{font-size:9.5px;color:var(--tx1);font-family:var(--font-mono);white-space:nowrap;min-width:38px;}
+#din-modal .mbtn-row{display:flex;gap:7px;margin-top:12px;justify-content:flex-end;}
+#din-modal .mbtn-row button{font-size:11px;padding:5px 14px;border-radius:4px;border:1px solid var(--bd1);background:var(--bg2);color:var(--tx0);cursor:pointer;font-family:var(--font-ui);}
+#din-modal .mbtn-apply{background:rgba(74,158,255,.12);color:var(--blue);border-color:rgba(74,158,255,.4) !important;}
+#din-modal .mbtn-apply:hover{background:rgba(74,158,255,.22) !important;}
+.btn-add-rail{width:100%;margin-top:5px;padding:5px;border-radius:4px;border:1px dashed var(--bd2);background:transparent;color:var(--tx1);cursor:pointer;font-size:10px;font-family:var(--font-ui);transition:all .1s;}
+.btn-add-rail:hover{border-color:var(--cyan);color:var(--cyan);}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="tbar">
+  <div class="logo">⚡</div>
+  <h1>Industrial Panel Simulator v8</h1>
+  <span class="badge b-red">220V AC</span>
+  <span class="badge b-green">24V DC</span>
+  <span class="badge" style="background:rgba(168,85,247,.12);color:#a855f7;border:1px solid rgba(168,85,247,.35)">3Φ 400V</span>
+  <span class="badge b-cyan" id="duct-badge">🗂 Duct: CLOSED</span>
+  <div class="sp"></div>
+</div>
+
+<div id="main">
+
+<!-- SIDEBAR -->
+<div id="sb">
+  <div id="sb-h">⚙ Components</div>
+  <div id="pal">
+
+    <div class="ps"><div class="ps-l">220V AC Power</div>
+      <div class="pi" draggable="true" data-type="ac220">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="#3a1515" stroke="#aa3333" stroke-width="1.2"/><text x="12" y="14" text-anchor="middle" fill="#e74c3c" font-size="7" font-family="monospace" font-weight="700">220V~</text></svg>
+        <span class="pn">AC 220V Source</span>
+      </div>
+      <div class="pi" draggable="true" data-type="ac3ph">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="#1a0a3a" stroke="#6a2aaa" stroke-width="1.2"/><text x="12" y="11" text-anchor="middle" fill="#a855f7" font-size="5.5" font-family="monospace" font-weight="700">3Φ 400V</text><text x="12" y="18" text-anchor="middle" fill="#c084fc" font-size="5" font-family="monospace">L1 L2 L3</text></svg>
+        <span class="pn">3-Phase 400V Source</span>
+      </div>
+      <div class="pi" draggable="true" data-type="psu">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" fill="#1a2f3a" stroke="#3a6a8a" stroke-width="1.2"/><text x="12" y="11" text-anchor="middle" fill="#5ec9e8" font-size="5.5" font-family="monospace">220→24V</text><text x="12" y="18" text-anchor="middle" fill="#2ecc71" font-size="5.5" font-family="monospace">DC PSU</text></svg>
+        <span class="pn">PSU 220→24V DC</span>
+      </div>
+    </div>
+
+    <div class="ps"><div class="ps-l">Protection</div>
+      <div class="pi" draggable="true" data-type="mcb">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="2" fill="#1e2d40" stroke="#3d5a7a" stroke-width="1.2"/><rect x="9" y="3.5" width="6" height="4" rx="1" fill="#e07b3a"/><line x1="12" y1="8" x2="12" y2="20" stroke="#4a7a5a" stroke-width="1.5"/></svg>
+        <span class="pn">MCB Single Pole</span>
+      </div>
+      <div class="pi" draggable="true" data-type="mcb2p">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="1" y="2" width="10" height="20" rx="2" fill="#1e2d40" stroke="#3d5a7a" stroke-width="1.2"/><rect x="13" y="2" width="10" height="20" rx="2" fill="#1e2d40" stroke="#3d5a7a" stroke-width="1.2"/><rect x="2" y="3.5" width="8" height="4" rx="1" fill="#e07b3a"/><rect x="14" y="3.5" width="8" height="4" rx="1" fill="#e07b3a"/><line x1="11" y1="12" x2="13" y2="12" stroke="#e07b3a" stroke-width="1.5"/></svg>
+        <span class="pn">MCB Double Pole</span>
+      </div>
+    </div>
+
+    <div class="ps"><div class="ps-l">Switching</div>
+      <div class="pi" draggable="true" data-type="contactor">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#1e2d40" stroke="#3d5a7a" stroke-width="1.2"/><text x="12" y="14" text-anchor="middle" fill="#5ec9e8" font-size="7" font-family="monospace" font-weight="700">KM</text></svg>
+        <span class="pn">Contactor FWD</span>
+      </div>
+      <div class="pi" draggable="true" data-type="contactor_rev">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#1e2d40" stroke="#7a4a30" stroke-width="1.2"/><text x="12" y="14" text-anchor="middle" fill="#e07b3a" font-size="7" font-family="monospace" font-weight="700">KM↺</text></svg>
+        <span class="pn">Contactor REV</span>
+      </div>
+      <div class="pi" draggable="true" data-type="relay">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="#1e2d40" stroke="#3d5a7a" stroke-width="1.2"/><ellipse cx="12" cy="12" rx="4" ry="3" fill="none" stroke="#e07b3a" stroke-width="1.2"/></svg>
+        <span class="pn">Relay KA</span>
+      </div>
+      <div class="pi" draggable="true" data-type="overload">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2" fill="#2a1a0a" stroke="#7a5020" stroke-width="1.2"/><text x="12" y="14" text-anchor="middle" fill="#f39c12" font-size="8" font-family="monospace" font-weight="700">OL</text></svg>
+        <span class="pn">Overload Relay</span>
+      </div>
+      <div class="pi" draggable="true" data-type="star_delta">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2" fill="#0d1a2e" stroke="#2a4a70" stroke-width="1.2"/><text x="12" y="11" text-anchor="middle" fill="#5ec9e8" font-size="5.5" font-family="monospace" font-weight="700">Y/&#916;</text><text x="12" y="18" text-anchor="middle" fill="#7ab8d8" font-size="4.5" font-family="monospace">STARTER</text></svg>
+        <span class="pn">Star-Delta Starter</span>
+      </div>
+      <div class="pi" draggable="true" data-type="vfd">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2" fill="#0a1a10" stroke="#1a5030" stroke-width="1.2"/><text x="12" y="11" text-anchor="middle" fill="#2ecc71" font-size="5" font-family="monospace" font-weight="700">VFD</text><text x="12" y="18" text-anchor="middle" fill="#56e89a" font-size="4" font-family="monospace">50Hz&#8594;adj</text></svg>
+        <span class="pn">VFD / Variable Speed</span>
+      </div>
+      <div class="pi" draggable="true" data-type="soft_starter">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2" fill="#1a0a2a" stroke="#5020a0" stroke-width="1.2"/><text x="12" y="11" text-anchor="middle" fill="#a855f7" font-size="5" font-family="monospace" font-weight="700">SOFT</text><text x="12" y="18" text-anchor="middle" fill="#c084fc" font-size="4" font-family="monospace">STARTER</text></svg>
+        <span class="pn">Soft Starter</span>
+      </div>
+    </div>
+
+    <div class="ps"><div class="ps-l">Control Inputs</div>
+      <div class="pi" draggable="true" data-type="pushbutton_no">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#0d2018" stroke="#1a5030" stroke-width="1.2"/><circle cx="12" cy="12" r="5" fill="#2ecc71"/></svg>
+        <span class="pn">Start (NO Green)</span>
+      </div>
+      <div class="pi" draggable="true" data-type="pushbutton_nc">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#200d0d" stroke="#501a1a" stroke-width="1.2"/><circle cx="12" cy="12" r="5" fill="#e74c3c"/></svg>
+        <span class="pn">Stop (NC Red)</span>
+      </div>
+      <div class="pi" draggable="true" data-type="estop">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#400000" stroke="#880000" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" fill="white" font-size="9" font-weight="700">E</text></svg>
+        <span class="pn">Emergency Stop</span>
+      </div>
+      <div class="pi" draggable="true" data-type="selector">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#1a2030" stroke="#3a5060" stroke-width="1.2"/><rect x="10" y="7" width="4" height="10" rx="1" fill="#5ec9e8" transform="rotate(-45 12 12)"/></svg>
+        <span class="pn">Selector FWD/REV</span>
+      </div>
+    </div>
+
+    <div class="ps"><div class="ps-l">Indicators &amp; Loads</div>
+      <div class="pi" draggable="true" data-type="light_green">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#0d2018" stroke="#1a5030" stroke-width="1.2"/><circle cx="12" cy="12" r="5" fill="#2ecc71" opacity=".45"/></svg>
+        <span class="pn">Pilot Light GRN</span>
+      </div>
+      <div class="pi" draggable="true" data-type="light_red">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#200d0d" stroke="#501a1a" stroke-width="1.2"/><circle cx="12" cy="12" r="5" fill="#e74c3c" opacity=".45"/></svg>
+        <span class="pn">Pilot Light RED</span>
+      </div>
+      <div class="pi" draggable="true" data-type="light_amber">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#201808" stroke="#503a10" stroke-width="1.2"/><circle cx="12" cy="12" r="5" fill="#f39c12" opacity=".45"/></svg>
+        <span class="pn">Pilot Light AMB</span>
+      </div>
+      <div class="pi" draggable="true" data-type="motor_3ph">
+        <svg class="pico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#0d1828" stroke="#1a3060" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" fill="#5ec9e8" font-size="10" font-weight="700">M</text></svg>
+        <span class="pn">Motor 3-Phase</span>
+      </div>
+    </div>
+
+    <div class="ps"><div class="ps-l">Terminals</div>
+      <div class="pi" draggable="true" data-type="terminal_block">
+        <svg class="pico" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="1" fill="#1e2d40" stroke="#3d5a7a" stroke-width="1"/><line x1="9" y1="7" x2="9" y2="17" stroke="#2d4a6a" stroke-width=".8"/><line x1="15" y1="7" x2="15" y2="17" stroke="#2d4a6a" stroke-width=".8"/><circle cx="5.5" cy="12" r="2" fill="#e07b3a"/><circle cx="12" cy="12" r="2" fill="#e07b3a"/><circle cx="18.5" cy="12" r="2" fill="#e07b3a"/></svg>
+        <span class="pn">Terminal Block</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- WORKSPACE -->
+<div id="wsw">
+  <div id="ws">
+    <div id="ws-grid"></div>
+    <div id="panel">
+      <div id="din-rails-container"></div>
+      <div class="acb">⚡ 220V AC / 50Hz</div>
+    </div>
+    <div id="duct-layer"><svg id="duct-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="wire-layer"><svg id="wire-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="canvas"></div>
+    <div class="hint" id="hint"><p>Drag components from the left panel</p><small>Press W to wire · click terminals · Open duct lid to see routing</small></div>
+  </div>
+
+  <div id="tb">
+    <button id="btn-wire">🔗 Wire Mode</button>
+    <button id="btn-del-wire" class="red">✂ Delete Wire</button>
+    <div class="tbsep"></div>
+    <button id="btn-duct" class="duct">📦 Open Duct Lid</button>
+    <button id="btn-din-cfg" class="duct" style="background:rgba(94,201,232,.06);color:#5ec9e8">⚙ DIN Rails</button>
+    <div class="tbsep"></div>
+    <button id="btn-del" class="red">✕ Delete</button>
+    <button id="btn-clr">⊘ Clear All</button>
+    <div class="tbsep"></div>
+    <span style="font-size:10px;color:var(--tx2);margin-right:2px">Wire colour:</span>
+    <div class="wdot sel" data-color="#e74c3c" style="background:#e74c3c" title="Red – L1 / Phase"></div>
+    <div class="wdot" data-color="#3498db" style="background:#3498db" title="Blue – Neutral / L2"></div>
+    <div class="wdot" data-color="#2ecc71" style="background:#2ecc71" title="Green/Yellow – Earth PE"></div>
+    <div class="wdot" data-color="#f39c12" style="background:#f39c12" title="Yellow – 24V Control +"></div>
+    <div class="wdot" data-color="#888" style="background:#888" title="Grey – 0V / GND"></div>
+    <div class="wdot" data-color="#a855f7" style="background:#a855f7" title="Purple – Signal"></div>
+    <div class="wdot" data-color="#ffffff" style="background:#ffffff" title="White – Neutral / Aux"></div>
+    <div class="wdot" data-color="#e056d7" style="background:#e056d7" title="Pink – Signal"></div>
+    <div class="tbsep"></div>
+    <div id="simrow">
+      <div id="sdot"></div>
+      <span id="slbl">Stopped</span>
+      <button id="btn-sim" style="margin-left:4px">▶ Run Sim</button>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div id="rp">
+  <div id="rp-h">📋 Inspector</div>
+  <div id="insp" style="flex:1"><div style="color:var(--tx2);font-size:11px;line-height:1.8;font-family:var(--font-mono)">Select a component<br>to inspect state.</div></div>
+  <div style="border-top:1px solid var(--bd0);flex-shrink:0">
+    <div style="padding:6px 12px 4px;display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:9px;font-weight:700;color:var(--tx1);text-transform:uppercase;letter-spacing:.08em">⚡ Fault Log</span>
+      <button id="btn-clr-faults" style="font-size:9px;padding:1px 7px;border-radius:3px;border:1px solid var(--bd1);background:var(--bg2);color:var(--tx1);cursor:pointer;font-family:var(--font-ui)">Clear</button>
+    </div>
+    <div id="fault-panel" style="height:180px;overflow-y:auto;padding:0 4px 6px">
+      <div style="color:var(--tx2);font-size:10px;font-family:var(--font-mono);padding:6px 4px">No faults recorded.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="sbar">
+  <div class="s">Comps: <span id="st-c">0</span></div>
+  <div class="s">Wires: <span id="st-w">0</span></div>
+  <div class="s">Live nets: <span id="st-nets">0</span></div>
+  <div class="s">Faults: <span id="st-faults" style="color:var(--cyan)">0</span></div>
+  <div class="s">Motor: <span id="st-motor">—</span></div>
+  <div class="s">Sim: <span id="st-s">STOPPED</span></div>
+  <div class="s" style="margin-left:auto">W=Wire · Del=Delete comp · ✂ Delete Wire mode: drag wire to remove · Open lid for routing</div>
+</div>
+</div>
+<div id="tt"></div>
+<div id="din-snap-lbl"></div>
+
+<!-- DIN RAIL CONFIG MODAL -->
+<div id="din-modal-overlay">
+  <div id="din-modal">
+    <h2>⚙ DIN Rail Configuration</h2>
+    <div style="font-size:9.5px;color:var(--tx2);margin-bottom:10px;font-family:var(--font-mono);">
+      Each rail is a horizontal mounting track. Set its Y-position and length.<br>
+      Components snap magnetically when dragged within 28px of a rail.
+    </div>
+    <div id="din-rails-list"></div>
+    <button class="btn-add-rail" id="btn-add-rail">＋ Add DIN Rail</button>
+    <div class="mbtn-row">
+      <button id="din-modal-cancel">Cancel</button>
+      <button class="mbtn-apply" id="din-modal-apply">✓ Apply</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========================================================================
+   GLOBALS
+   ====================================================================== */
+const WS      = document.getElementById('ws');
+const canvas  = document.getElementById('canvas');
+const wireSvg = document.getElementById('wire-svg');
+const ductSvg = document.getElementById('duct-svg');
+const insp    = document.getElementById('insp');
+const hint    = document.getElementById('hint');
+const sdot    = document.getElementById('sdot');
+const slbl    = document.getElementById('slbl');
+const btnSim  = document.getElementById('btn-sim');
+const btnWire = document.getElementById('btn-wire');
+const btnDuct = document.getElementById('btn-duct');
+const tt      = document.getElementById('tt');
+const ductBadge = document.getElementById('duct-badge');
+
+let comps    = {};          // {id: {id,type,x,y,state}}
+let wires    = [];          // [{id,from:{cid,tid},to:{cid,tid},color}]
+let selComp  = null;
+let wireMode = false;
+let delWireMode = false;    // delete-wire mode: click any wire to remove it
+let hoveredWire = null;     // wire id being hovered in delWireMode or drag
+let wStart   = null;        // {cid,tid,el}
+let wPrev    = null;        // preview SVG path
+let simRun   = false;
+let simTick  = null;
+let wColor   = '#e74c3c';
+let idCnt    = 0;
+let ductOpen = false;
+const tState = {};          // {cid:{tid:bool}}
+let wOffsets = {};          // wire-id -> slot offset
+
+/* ========================================================================
+   DIN RAIL SYSTEM
+   dinRails = array of {id, y, length, label}
+   y      = px from panel top edge
+   length = px width (0 = full panel width)
+   Rails are drawn as real DIN35 TS35 aluminum tracks.
+   Components snap magnetically when dragged within SNAP_R px of a rail.
+   ====================================================================== */
+const SNAP_R    = 28;    // snap radius in px
+const DIN_H     = 9;     // DIN rail visual height in px
+const DUCT_H    = 30;    // cable duct depth in px
+const DUCT_W    = 28;    // vertical duct width in px
+
+// Default 4 rails — user can reconfigure via ⚙ DIN Rails button
+let dinRails = [
+  { id:'dr1', y: 54,  length:0, label:'Rail 1' },
+  { id:'dr2', y:192,  length:0, label:'Rail 2' },
+  { id:'dr3', y:330,  length:0, label:'Rail 3' },
+  { id:'dr4', y:468,  length:0, label:'Rail 4' },
+];
+
+// H_DUCTS computed from dinRails (placed between rails for cable management)
+function getHDucts(){
+  // Place ONE duct BETWEEN each consecutive pair of rails,
+  // centred in the gap with equal clearance from both rails.
+  // An extra duct is added above the first rail and below the last rail.
+  const ducts = [];
+  const GAP_MIN = 14;   // minimum clearance (px) from rail edge to duct edge
+
+  // Above first rail
+  if(dinRails.length > 0){
+    const topRail = dinRails[0];
+    const ductH = DUCT_H;
+    // Place duct so its bottom edge is GAP_MIN above the rail top
+    const ductY = topRail.y - GAP_MIN - ductH;
+    if(ductY > 10){   // only draw if it fits above
+      ducts.push({ id:'cd_top', y: ductY, label:'CD-0  Top run' });
+    }
+  }
+
+  // Between each pair of consecutive rails
+  for(let i = 0; i < dinRails.length - 1; i++){
+    const railA = dinRails[i];      // upper rail
+    const railB = dinRails[i+1];    // lower rail
+
+    // Bottom edge of railA = railA.y + DIN_H
+    // Top edge of railB    = railB.y
+    const gapTop    = railA.y + DIN_H;   // first free pixel below upper rail
+    const gapBottom = railB.y;           // first occupied pixel of lower rail
+    const gapHeight = gapBottom - gapTop;
+
+    // Only draw duct if gap is large enough for duct + 2×clearance
+    if(gapHeight >= DUCT_H + GAP_MIN * 2){
+      // Centre the duct in the gap
+      const ductY = gapTop + Math.round((gapHeight - DUCT_H) / 2);
+      ducts.push({
+        id: 'cd' + i,
+        y:  ductY,
+        label: `CD-${i+1}  Rail ${i+1}↔${i+2} wiring`
+      });
+    }
+  }
+
+  // Below last rail
+  if(dinRails.length > 0){
+    const lastRail = dinRails[dinRails.length - 1];
+    const ductY = lastRail.y + DIN_H + GAP_MIN;
+    ducts.push({ id:'cd_bot', y: ductY, label:`CD-${dinRails.length+1}  Bottom run` });
+  }
+
+  return ducts;
+}
+
+function renderDinRails(){
+  const container = document.getElementById('din-rails-container');
+  if(!container) return;
+  container.innerHTML = '';
+  dinRails.forEach(r=>{
+    const div = document.createElement('div');
+    div.className = 'dr';
+    div.id = r.id;
+    const panel = document.getElementById('panel');
+    const panelW = panel ? panel.offsetWidth : 800;
+    const railW  = r.length > 0 ? r.length : panelW - 28;
+    div.style.cssText = `top:${r.y}px;left:14px;width:${railW}px;right:auto;height:${DIN_H}px;`;
+    // Add length label at right end
+    const lbl = document.createElement('span');
+    lbl.style.cssText = 'position:absolute;right:4px;top:0;font-size:7px;color:rgba(255,255,255,.35);font-family:monospace;line-height:9px;pointer-events:none;';
+    lbl.textContent = railW+'px';
+    div.appendChild(lbl);
+    container.appendChild(div);
+  });
+}
+
+/* ========================================================================
+   COMPONENT DEFINITIONS
+   ====================================================================== */
+function S(tag,attrs,children){
+  let s=`<${tag}`;
+  for(const[k,v]of Object.entries(attrs||{}))s+=` ${k}="${v}"`;
+  s+='>';
+  if(children)s+=children;
+  s+=`</${tag}>`;
+  return s;
+}
+
+const DEFS = {
+/* ── AC 220V SOURCE ───────────────────────────────────────────── */
+ac220:{lbl:'AC-220V',w:74,h:82,
+  terms:[
+    {id:'L', x:8, y:14,role:'pwr',lbl:'L – Line 220V AC'},
+    {id:'N', x:8, y:34,role:'pwr',lbl:'N – Neutral'},
+    {id:'PE',x:8, y:54,role:'pwr',lbl:'PE – Earth'},
+  ],
+  draw(w,h,s){const on=s&&s.on;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="4" fill="#280e0e" stroke="${on?'#c0392b':'#5a1a1a'}" stroke-width="1.5"/>
+    <text x="${w/2}" y="12" text-anchor="middle" fill="#c0392b" font-size="7" font-family="monospace" font-weight="700">AC SOURCE</text>
+    <text x="${w/2}" y="24" text-anchor="middle" fill="#ff8877" font-size="11" font-family="monospace" font-weight="700">220V~</text>
+    <text x="${w/2}" y="34" text-anchor="middle" fill="#7a3a30" font-size="6.5" font-family="monospace">50 Hz</text>
+    <text x="20" y="49" fill="#e74c3c" font-size="7.5" font-family="monospace">L</text>
+    <text x="20" y="69" fill="#3498db" font-size="7.5" font-family="monospace">N</text>
+    <text x="20" y="78" fill="#2ecc71" font-size="6" font-family="monospace">PE</text>
+    ${on?`<rect x="2" y="2" width="${w-4}" height="${h-4}" rx="3" fill="none" stroke="rgba(192,57,43,.35)" stroke-width="1.2"/>`:``}
+  </svg>`},
+  defState:{on:true},
+  logic(comp,sim){ /* voltages injected in injectSources() */ }
+},
+
+/* ── 3-PHASE 400V SOURCE ──────────────────────────────────────── */
+ac3ph:{lbl:'3Φ-400V',w:88,h:96,
+  terms:[
+    {id:'L1', x:8,  y:14,role:'pwr',lbl:'L1 – Phase 1 (0°)   400V'},
+    {id:'L2', x:8,  y:30,role:'pwr',lbl:'L2 – Phase 2 (120°) 400V'},
+    {id:'L3', x:8,  y:46,role:'pwr',lbl:'L3 – Phase 3 (240°) 400V'},
+    {id:'N',  x:8,  y:62,role:'pwr',lbl:'N  – Neutral'},
+    {id:'PE', x:8,  y:78,role:'pwr',lbl:'PE – Earth'},
+  ],
+  draw(w,h,s){const on=s&&s.on;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="4" fill="#16082a" stroke="${on?'#7c3aed':'#3a1a5a'}" stroke-width="1.5"/>
+    <text x="${w/2}" y="11" text-anchor="middle" fill="#a855f7" font-size="6.5" font-family="monospace" font-weight="700">3Φ SOURCE</text>
+    <text x="${w/2}" y="21" text-anchor="middle" fill="#c084fc" font-size="10" font-family="monospace" font-weight="700">400V~</text>
+    <text x="${w/2}" y="29" text-anchor="middle" fill="#7c3aed" font-size="6" font-family="monospace">50 Hz  Vph=231V</text>
+    <circle cx="5" cy="14" r="2.5" fill="#e74c3c"/><text x="20" y="18" fill="#e74c3c" font-size="7.5" font-family="monospace">L1  0°</text>
+    <circle cx="5" cy="30" r="2.5" fill="#f39c12"/><text x="20" y="34" fill="#f39c12" font-size="7.5" font-family="monospace">L2  120°</text>
+    <circle cx="5" cy="46" r="2.5" fill="#3498db"/><text x="20" y="50" fill="#3498db" font-size="7.5" font-family="monospace">L3  240°</text>
+    <line x1="8" y1="56" x2="${w-8}" y2="56" stroke="#2d4060" stroke-width=".6"/>
+    <text x="20" y="66" fill="#5ec9e8" font-size="7.5" font-family="monospace">N</text>
+    <text x="20" y="82" fill="#2ecc71" font-size="6.5" font-family="monospace">PE</text>
+    ${on?`<rect x="2" y="2" width="${w-4}" height="${h-4}" rx="3" fill="none" stroke="rgba(168,85,247,.3)" stroke-width="1"/>`:``}
+  </svg>`},
+  defState:{on:true},
+  logic(comp,sim){ /* voltages injected in injectSources() */ }
+},
+
+/* ── PSU ──────────────────────────────────────────────────────── */
+psu:{lbl:'PSU',w:72,h:90,
+  terms:[
+    {id:'L',   x:8, y:12,role:'pwr',lbl:'L – 220V AC In'},
+    {id:'N',   x:8, y:28,role:'pwr',lbl:'N – Neutral In'},
+    {id:'+24V',x:64,y:12,role:'pwr',lbl:'+24V DC Out'},
+    {id:'0V',  x:64,y:28,role:'pwr',lbl:'0V / GND DC Out'},
+  ],
+  draw(w,h,s){const on=s&&s.on;const lc=on?'#27ae60':'#2d4a60';return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="4" fill="#0d1f30" stroke="${lc}" stroke-width="1.2"/>
+    <text x="${w/2}" y="14" text-anchor="middle" fill="#5ec9e8" font-size="7" font-family="monospace">220V AC → DC</text>
+    <text x="${w/2}" y="27" text-anchor="middle" fill="${on?'#2ecc71':'#2d4a60'}" font-size="11" font-family="monospace" font-weight="700">PSU</text>
+    <rect x="5" y="35" width="${w-10}" height="30" rx="2" fill="#07111c"/>
+    <text x="9" y="47" fill="#e07b3a" font-size="6.5" font-family="monospace">IN:  L   N</text>
+    <text x="9" y="58" fill="${on?'#4ade80':'#1a3a28'}" font-size="6.5" font-family="monospace">OUT: +24  0V</text>
+    <rect x="5" y="70" width="11" height="8" rx="1" fill="${on?'#27ae60':'#0d2018'}"/>
+    <text x="18" y="77" fill="${on?'#2ecc71':'#2d4a60'}" font-size="7" font-family="monospace">${on?'RUN':'OFF'}</text>
+  </svg>`},
+  defState:{on:false},
+  logic(comp,sim){ /* PSU handled in propagateAll() */ }
+},
+
+/* ── MCB 1P ───────────────────────────────────────────────────── */
+mcb:{lbl:'MCB-1P',w:36,h:76,
+  terms:[{id:'IN',x:18,y:4,role:'pwr',lbl:'Input Top'},{id:'OUT',x:18,y:72,role:'pwr',lbl:'Output Bottom'}],
+  draw(w,h,s){const cl=s&&s.closed;const tf=s&&s.tripped_fault;const bc=tf==='SHORT'?'#ff2200':tf==='EARTH'?'#f39c12':tf?'#e07b3a':'#b05820';return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="3" fill="#0e1c2e" stroke="${tf?bc:'#2d4a68'}" stroke-width="1.2"/>
+    <rect x="7" y="7" width="${w-14}" height="14" rx="2" fill="${cl?'#1a3a58':bc}"/>
+    <text x="${w/2}" y="18" text-anchor="middle" fill="white" font-size="7" font-weight="700" font-family="monospace">MCB</text>
+    <line x1="${w/2}" y1="23" x2="${w/2}" y2="${h-6}" stroke="${cl?'#27ae60':'#444'}" stroke-width="2.2"/>
+    <text x="${w/2}" y="${h-1}" text-anchor="middle" fill="${tf?bc:'#3a5a78'}" font-size="5.5" font-family="monospace">${tf?tf:'1P'}</text>
+    ${tf?`<text x="${w/2}" y="${h/2+4}" text-anchor="middle" fill="${bc}" font-size="8" font-weight="700" font-family="monospace">!</text>`:''}
+  </svg>`},
+  defState:{closed:true,tripped_fault:null},interactive:true,
+  onInt(comp,sim){comp.state.closed=!comp.state.closed;if(comp.state.closed)comp.state.tripped_fault=null;sim.redraw(comp.id);},
+  logic(comp,sim){ /* handled in propagateAll() */ }
+},
+
+/* ── MCB 2P ───────────────────────────────────────────────────── */
+mcb2p:{lbl:'MCB-2P',w:58,h:76,
+  terms:[
+    {id:'L_IN', x:14,y:4, role:'pwr',lbl:'L Input 220V'},
+    {id:'N_IN', x:44,y:4, role:'pwr',lbl:'N Input'},
+    {id:'L_OUT',x:14,y:72,role:'pwr',lbl:'L Output'},
+    {id:'N_OUT',x:44,y:72,role:'pwr',lbl:'N Output'},
+  ],
+  draw(w,h,s){const cl=s&&s.closed;const tf=s&&s.tripped_fault;const tie=cl?'#e07b3a':'#666';const bc=tf==='SHORT'?'#ff2200':tf==='EARTH'?'#f39c12':tf?'#e07b3a':'none';return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="27" height="${h-2}" rx="3" fill="#0e1c2e" stroke="${tf?bc:'#2d4a68'}" stroke-width="1.2"/>
+    <rect x="30" y="1" width="27" height="${h-2}" rx="3" fill="#0e1c2e" stroke="${tf?bc:'#2d4a68'}" stroke-width="1.2"/>
+    <rect x="5" y="7" width="19" height="12" rx="2" fill="${cl?'#1a3a58':tf?bc:'#803020'}"/>
+    <rect x="34" y="7" width="19" height="12" rx="2" fill="${cl?'#101e38':tf?bc:'#501a10'}"/>
+    <text x="14" y="17" text-anchor="middle" fill="white" font-size="6.5" font-weight="700" font-family="monospace">L</text>
+    <text x="44" y="17" text-anchor="middle" fill="white" font-size="6.5" font-weight="700" font-family="monospace">N</text>
+    <line x1="14" y1="21" x2="14" y2="${h-6}" stroke="${cl?'#e74c3c':'#333'}" stroke-width="1.8"/>
+    <line x1="44" y1="21" x2="44" y2="${h-6}" stroke="${cl?'#3498db':'#333'}" stroke-width="1.8"/>
+    <line x1="14" y1="42" x2="44" y2="42" stroke="${tie}" stroke-width="1.2" stroke-dasharray="3 2"/>
+    <text x="${w/2}" y="${h-1}" text-anchor="middle" fill="${tf?bc:'#3a5a78'}" font-size="5.5" font-family="monospace">${tf?'⛔ '+tf:'2P 220V'}</text>
+  </svg>`},
+  defState:{closed:true,tripped_fault:null},interactive:true,
+  onInt(comp,sim){comp.state.closed=!comp.state.closed;if(comp.state.closed)comp.state.tripped_fault=null;sim.redraw(comp.id);},
+  logic(comp,sim){ /* handled in propagateAll() */ }
+},
+
+/* ── CONTACTOR FWD ────────────────────────────────────────────── */
+contactor:{lbl:'KM-FWD',w:62,h:82,
+  terms:[
+    {id:'A1',    x:14,y:4, role:'sig',lbl:'Coil A1 +24V'},
+    {id:'A2',    x:48,y:4, role:'sig',lbl:'Coil A2 0V'},
+    {id:'L1',    x:10,y:78,role:'pwr',lbl:'Main L1 In'},
+    {id:'L2',    x:31,y:78,role:'pwr',lbl:'Main L2 In'},
+    {id:'L3',    x:52,y:78,role:'pwr',lbl:'Main L3 In'},
+    {id:'T1',    x:10,y:46,role:'pwr',lbl:'Main T1 Out'},
+    {id:'T2',    x:31,y:46,role:'pwr',lbl:'Main T2 Out'},
+    {id:'T3',    x:52,y:46,role:'pwr',lbl:'Main T3 Out'},
+    {id:'NO_in', x:10,y:20,role:'sig',lbl:'Aux NO In'},
+    {id:'NO_out',x:52,y:20,role:'sig',lbl:'Aux NO Out'},
+  ],
+  draw(w,h,s){const a=s&&s.active;const fc=a?'#27ae60':'#283a4a';const sc=a?'#27ae60':'#444';return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="3" fill="#0e1c2e" stroke="${a?'#27ae60':'#2d4a68'}" stroke-width="1.2"/>
+    <text x="${w/2}" y="14" text-anchor="middle" fill="#5ec9e8" font-size="7.5" font-family="monospace" font-weight="700">KM FWD</text>
+    <ellipse cx="${w/2}" cy="32" rx="12" ry="9" fill="none" stroke="#e07b3a" stroke-width="1.5"/>
+    <circle cx="${w/2}" cy="32" r="5.5" fill="${fc}" opacity=".95"/>
+    <text x="${w/2}" y="36" text-anchor="middle" fill="white" font-size="5.5" font-family="monospace">${a?'ON':'OFF'}</text>
+    <line x1="10" y1="55" x2="10" y2="${a?50:61}" stroke="${sc}" stroke-width="2.5"/>
+    <line x1="31" y1="55" x2="31" y2="${a?50:61}" stroke="${sc}" stroke-width="2.5"/>
+    <line x1="52" y1="55" x2="52" y2="${a?50:61}" stroke="${sc}" stroke-width="2.5"/>
+    <text x="10" y="74" text-anchor="middle" fill="#e74c3c" font-size="5.5" font-family="monospace">L1</text>
+    <text x="31" y="74" text-anchor="middle" fill="#f39c12" font-size="5.5" font-family="monospace">L2</text>
+    <text x="52" y="74" text-anchor="middle" fill="#3498db" font-size="5.5" font-family="monospace">L3</text>
+    <text x="10" y="44" text-anchor="middle" fill="${a?'#e74c3c':'#2a3a4a'}" font-size="5.5" font-family="monospace">T1</text>
+    <text x="31" y="44" text-anchor="middle" fill="${a?'#f39c12':'#2a3a4a'}" font-size="5.5" font-family="monospace">T2</text>
+    <text x="52" y="44" text-anchor="middle" fill="${a?'#3498db':'#2a3a4a'}" font-size="5.5" font-family="monospace">T3</text>
+    ${a?`<rect x="2" y="2" width="${w-4}" height="${h-4}" rx="2" fill="none" stroke="rgba(39,174,96,.2)" stroke-width="1"/>`:``}
+  </svg>`},
+  defState:{active:false},
+  logic(comp,sim){ /* handled in runContactorLogic() + propagateAll() */ }
+},
+
+/* ── CONTACTOR REV ────────────────────────────────────────────── */
+contactor_rev:{lbl:'KM-REV',w:62,h:82,
+  terms:[
+    {id:'A1',    x:14,y:4, role:'sig',lbl:'Coil A1 +24V'},
+    {id:'A2',    x:48,y:4, role:'sig',lbl:'Coil A2 0V'},
+    {id:'L1',    x:10,y:78,role:'pwr',lbl:'Main L1 In'},
+    {id:'L2',    x:31,y:78,role:'pwr',lbl:'Main L2 In'},
+    {id:'L3',    x:52,y:78,role:'pwr',lbl:'Main L3 In'},
+    {id:'T1',    x:10,y:46,role:'pwr',lbl:'Main T1 Out (=L3 swapped)'},
+    {id:'T2',    x:31,y:46,role:'pwr',lbl:'Main T2 Out (=L2)'},
+    {id:'T3',    x:52,y:46,role:'pwr',lbl:'Main T3 Out (=L1 swapped)'},
+    {id:'NO_in', x:10,y:20,role:'sig',lbl:'Aux NO In'},
+    {id:'NO_out',x:52,y:20,role:'sig',lbl:'Aux NO Out'},
+  ],
+  draw(w,h,s){const a=s&&s.active;const fc=a?'#2980b9':'#2a3a4a';const sc=a?'#2980b9':'#444';return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="3" fill="#0e1c2e" stroke="${a?'#2980b9':'#5a3a20'}" stroke-width="1.2"/>
+    <text x="${w/2}" y="14" text-anchor="middle" fill="#e07b3a" font-size="7.5" font-family="monospace" font-weight="700">KM REV</text>
+    <ellipse cx="${w/2}" cy="32" rx="12" ry="9" fill="none" stroke="#e07b3a" stroke-width="1.5"/>
+    <circle cx="${w/2}" cy="32" r="5.5" fill="${fc}" opacity=".95"/>
+    <text x="${w/2}" y="36" text-anchor="middle" fill="white" font-size="5.5" font-family="monospace">${a?'ON':'OFF'}</text>
+    <line x1="10" y1="55" x2="10" y2="${a?50:61}" stroke="${sc}" stroke-width="2.5"/>
+    <line x1="31" y1="55" x2="31" y2="${a?50:61}" stroke="${sc}" stroke-width="2.5"/>
+    <line x1="52" y1="55" x2="52" y2="${a?50:61}" stroke="${sc}" stroke-width="2.5"/>
+    <text x="10" y="74" text-anchor="middle" fill="#e74c3c" font-size="5.5" font-family="monospace">L1</text>
+    <text x="31" y="74" text-anchor="middle" fill="#f39c12" font-size="5.5" font-family="monospace">L2</text>
+    <text x="52" y="74" text-anchor="middle" fill="#3498db" font-size="5.5" font-family="monospace">L3</text>
+    <text x="10" y="44" text-anchor="middle" fill="${a?'#3498db':'#2a3a4a'}" font-size="5.5" font-family="monospace">T1</text>
+    <text x="31" y="44" text-anchor="middle" fill="${a?'#f39c12':'#2a3a4a'}" font-size="5.5" font-family="monospace">T2</text>
+    <text x="52" y="44" text-anchor="middle" fill="${a?'#e74c3c':'#2a3a4a'}" font-size="5.5" font-family="monospace">T3</text>
+    ${a?`<text x="${w/2}" y="${h-3}" text-anchor="middle" fill="#2980b9" font-size="6.5" font-family="monospace">↺ L1↔L3</text>`:``}
+  </svg>`},
+  defState:{active:false},
+  logic(comp,sim){ /* handled in runContactorLogic() + propagateAll() */ }
+},
+
+/* ── RELAY ────────────────────────────────────────────────────── */
+relay:{lbl:'KA',w:50,h:70,
+  terms:[
+    {id:'A1', x:12,y:4, role:'sig',lbl:'Coil + 24V'},
+    {id:'A2', x:38,y:4, role:'sig',lbl:'Coil – 0V'},
+    {id:'COM',x:8, y:66,role:'sig',lbl:'Common'},
+    {id:'NO', x:25,y:66,role:'sig',lbl:'NO Contact'},
+    {id:'NC', x:42,y:66,role:'sig',lbl:'NC Contact'},
+  ],
+  draw(w,h,s){const a=s&&s.active;const fc=a?'#27ae60':'#2a3a4a';return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="3" fill="#0e1c2e" stroke="${a?'#27ae60':'#2d4a68'}" stroke-width="1.2"/>
+    <text x="${w/2}" y="15" text-anchor="middle" fill="#5ec9e8" font-size="8" font-family="monospace">RELAY</text>
+    <ellipse cx="${w/2}" cy="34" rx="11" ry="8" fill="none" stroke="#e07b3a" stroke-width="1.2"/>
+    <circle cx="${w/2}" cy="34" r="4.5" fill="${fc}" opacity=".95"/>
+    <text x="9" y="55" fill="#27ae60" font-size="6.5" font-family="monospace">${a?'NO↑':'NO'}</text>
+    <text x="28" y="55" fill="#e74c3c" font-size="6.5" font-family="monospace">${a?'NC↓':'NC↑'}</text>
+  </svg>`},
+  defState:{active:false},
+  logic(comp,sim){ /* handled in runRelayLogic() + propagateAll() */ }
+},
+
+/* ── OVERLOAD ─────────────────────────────────────────────────── */
+overload:{lbl:'OL',w:54,h:70,
+  terms:[
+    {id:'1',    x:10,y:4, role:'pwr',lbl:'Phase 1 In'},{id:'2',x:27,y:4,role:'pwr',lbl:'Phase 2 In'},{id:'3',x:44,y:4,role:'pwr',lbl:'Phase 3 In'},
+    {id:'1o',   x:10,y:66,role:'pwr',lbl:'Phase 1 Out'},{id:'2o',x:27,y:66,role:'pwr',lbl:'Phase 2 Out'},{id:'3o',x:44,y:66,role:'pwr',lbl:'Phase 3 Out'},
+    {id:'95_in',x:5, y:34,role:'sig',lbl:'NC Aux In (95)'},
+    {id:'95',   x:5, y:50,role:'sig',lbl:'NC Aux Out (96) — closed when OK'},
+    {id:'97_in',x:49,y:34,role:'sig',lbl:'NO Aux In (97)'},
+    {id:'97',   x:49,y:50,role:'sig',lbl:'NO Aux Out (98) — closed when tripped'},
+  ],
+  draw(w,h,s){const t=s&&s.tripped;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="3" fill="${t?'#2a1008':'#0e1c2e'}" stroke="${t?'#c0601a':'#2d4a68'}" stroke-width="1.2"/>
+    <text x="${w/2}" y="14" text-anchor="middle" fill="${t?'#e07b3a':'#5ec9e8'}" font-size="7" font-family="monospace" font-weight="700">OVERLOAD</text>
+    <line x1="10" y1="16" x2="10" y2="28" stroke="${t?'#e74c3c':'#27ae60'}" stroke-width="1.5"/>
+    <line x1="27" y1="16" x2="27" y2="28" stroke="${t?'#e74c3c':'#27ae60'}" stroke-width="1.5"/>
+    <line x1="44" y1="16" x2="44" y2="28" stroke="${t?'#e74c3c':'#27ae60'}" stroke-width="1.5"/>
+    <rect x="4" y="42" width="${w-8}" height="14" rx="2" fill="#060f18"/>
+    <text x="${w/2}" y="53" text-anchor="middle" fill="${t?'#e74c3c':'#27ae60'}" font-size="7.5" font-family="monospace">${t?'TRIPPED':'NORMAL'}</text>
+    ${t?`<rect x="16" y="58" width="${w-32}" height="6" rx="2" fill="#c0601a"/><text x="${w/2}" y="63" text-anchor="middle" fill="white" font-size="5.5" font-family="monospace">RESET</text>`:``}
+  </svg>`},
+  defState:{tripped:false},interactive:true,
+  onInt(comp,sim){if(comp.state.tripped){comp.state.tripped=false;sim.redraw(comp.id);}},
+  logic(comp,sim){ /* handled in propagateAll() + runProtection() */ }
+},
+
+/* ── PUSH NO ──────────────────────────────────────────────────── */
+pushbutton_no:{lbl:'SB-NO',w:46,h:46,
+  terms:[{id:'in',x:5,y:23,role:'sig',lbl:'Input'},{id:'out',x:41,y:23,role:'sig',lbl:'Output'}],
+  draw(w,h,s){const p=s&&s.pressed;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="#0d2018" stroke="#1a5030" stroke-width="1.2"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-7}" fill="${p?'#27ae60':'#0d3020'}"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-12}" fill="${p?'#1e8449':'#071810'}"/>
+    ${p?`<circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="none" stroke="rgba(39,174,96,.4)" stroke-width="2"/>`:``}
+  </svg>`},
+  defState:{pressed:false},interactive:true,
+  onInt(comp,sim){comp.state.pressed=!comp.state.pressed;sim.redraw(comp.id);},
+  logic(comp,sim){ /* handled in propagateAll() */ }
+},
+
+/* ── PUSH NC ──────────────────────────────────────────────────── */
+pushbutton_nc:{lbl:'SB-NC',w:46,h:46,
+  terms:[{id:'in',x:5,y:23,role:'sig',lbl:'Input'},{id:'out',x:41,y:23,role:'sig',lbl:'Output (NC)'}],
+  draw(w,h,s){const p=s&&s.pressed;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="#200d0d" stroke="#501a1a" stroke-width="1.2"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-7}" fill="${p?'#1a0808':'#c0392b'}"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-12}" fill="${p?'#080404':'#a93226'}"/>
+    ${p?`<line x1="${w/2-5}" y1="${h/2-5}" x2="${w/2+5}" y2="${h/2+5}" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>
+         <line x1="${w/2+5}" y1="${h/2-5}" x2="${w/2-5}" y2="${h/2+5}" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>`:``}
+  </svg>`},
+  defState:{pressed:false},interactive:true,
+  onInt(comp,sim){comp.state.pressed=!comp.state.pressed;sim.redraw(comp.id);},
+  logic(comp,sim){ /* handled in propagateAll() */ }
+},
+
+/* ── E-STOP ───────────────────────────────────────────────────── */
+estop:{lbl:'E-STOP',w:52,h:52,
+  terms:[{id:'in',x:5,y:26,role:'sig',lbl:'Input'},{id:'out',x:47,y:26,role:'sig',lbl:'Output NC'}],
+  draw(w,h,s){const p=s&&s.pressed;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-1}" fill="${p?'#500000':'#0e1c2e'}" stroke="${p?'#ff2020':'#880000'}" stroke-width="2"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-7}" fill="${p?'#cc0000':'#770000'}"/>
+    <text x="${w/2}" y="${h/2-2}" text-anchor="middle" fill="white" font-size="9" font-weight="700">E</text>
+    <text x="${w/2}" y="${h/2+8}" text-anchor="middle" fill="white" font-size="6">STOP</text>
+    ${p?`<circle cx="${w/2}" cy="${h/2}" r="${w/2-1}" fill="none" stroke="rgba(255,0,0,.4)" stroke-width="2.5"/>`:``}
+  </svg>`},
+  defState:{pressed:false},interactive:true,
+  onInt(comp,sim){comp.state.pressed=!comp.state.pressed;sim.redraw(comp.id);},
+  logic(comp,sim){ /* handled in propagateAll() */ }
+},
+
+/* ── SELECTOR ─────────────────────────────────────────────────── */
+selector:{lbl:'SS',w:46,h:46,
+  terms:[
+    {id:'in', x:5, y:23,role:'sig',lbl:'Input'},
+    {id:'FWD',x:41,y:12,role:'sig',lbl:'Forward Out'},
+    {id:'REV',x:41,y:34,role:'sig',lbl:'Reverse Out'},
+  ],
+  draw(w,h,s){const p=s?s.pos:0;const c=['#2a3a4a','#27ae60','#2980b9'];return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="#0d1828" stroke="${c[p]}" stroke-width="1.2"/>
+    <rect x="${w/2-4}" y="${h/2-11}" width="8" height="22" rx="2" fill="#5ec9e8" transform="rotate(${p===1?-42:p===2?42:0} ${w/2} ${h/2})"/>
+    <circle cx="${w/2}" cy="${h/2}" r="4" fill="#040c14"/>
+    <text x="${w/2}" y="${h-2}" text-anchor="middle" fill="${c[p]}" font-size="6" font-family="monospace">${['OFF','FWD','REV'][p]}</text>
+  </svg>`},
+  defState:{pos:0},interactive:true,
+  onInt(comp,sim){comp.state.pos=(comp.state.pos+1)%3;sim.redraw(comp.id);},
+  logic(comp,sim){ /* handled in propagateAll() */ }
+},
+
+/* ── LIGHTS ───────────────────────────────────────────────────── */
+light_green:{lbl:'HL-GRN',w:44,h:44,
+  terms:[{id:'in',x:4,y:22,role:'sig',lbl:'Anode +'},{id:'0V',x:40,y:22,role:'sig',lbl:'Cathode 0V'}],
+  draw(w,h,s){const on=s&&s.on;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="#0d2018" stroke="${on?'#27ae60':'#1a4028'}" stroke-width="1.2"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-7}" fill="${on?'#2ecc71':'#0d2018'}"/>
+    ${on?`<circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="rgba(46,204,113,.25)"/>
+          <circle cx="${w/2}" cy="${h/2}" r="${w/2-11}" fill="rgba(255,255,255,.28)"/>`:``}
+  </svg>`},
+  defState:{on:false},
+  logic(comp,sim){ /* handled in runLightLogic() */ }
+},
+
+light_red:{lbl:'HL-RED',w:44,h:44,
+  terms:[{id:'in',x:4,y:22,role:'sig',lbl:'Anode +'},{id:'0V',x:40,y:22,role:'sig',lbl:'Cathode 0V'}],
+  draw(w,h,s){const on=s&&s.on;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="#200d0d" stroke="${on?'#c0392b':'#3a1010'}" stroke-width="1.2"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-7}" fill="${on?'#e74c3c':'#200d0d'}"/>
+    ${on?`<circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="rgba(231,76,60,.25)"/>
+          <circle cx="${w/2}" cy="${h/2}" r="${w/2-11}" fill="rgba(255,255,255,.28)"/>`:``}
+  </svg>`},
+  defState:{on:false},
+  logic(comp,sim){ /* handled in runLightLogic() */ }
+},
+
+light_amber:{lbl:'HL-AMB',w:44,h:44,
+  terms:[{id:'in',x:4,y:22,role:'sig',lbl:'Anode +'},{id:'0V',x:40,y:22,role:'sig',lbl:'Cathode 0V'}],
+  draw(w,h,s){const on=s&&s.on;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="#201408" stroke="${on?'#d68910':'#3a2808'}" stroke-width="1.2"/>
+    <circle cx="${w/2}" cy="${h/2}" r="${w/2-7}" fill="${on?'#f39c12':'#201408'}"/>
+    ${on?`<circle cx="${w/2}" cy="${h/2}" r="${w/2-2}" fill="rgba(243,156,18,.25)"/>
+          <circle cx="${w/2}" cy="${h/2}" r="${w/2-11}" fill="rgba(255,255,255,.28)"/>`:``}
+  </svg>`},
+  defState:{on:false},
+  logic(comp,sim){ /* handled in runLightLogic() */ }
+},
+
+/* ── MOTOR 3PH ────────────────────────────────────────────────── */
+motor_3ph:{lbl:'M-3PH',w:74,h:90,
+  terms:[
+    {id:'U', x:12,y:4, role:'pwr',lbl:'U Phase L1'},
+    {id:'V', x:37,y:4, role:'pwr',lbl:'V Phase L2'},
+    {id:'W', x:62,y:4, role:'pwr',lbl:'W Phase L3'},
+    {id:'PE',x:37,y:86,role:'pwr',lbl:'PE Earth'},
+  ],
+  draw(w,h,s){
+    const on=s&&s.running;const cw=s&&s.dir==='CW';const ccw=s&&s.dir==='CCW';
+    const mc=on?(cw?'#27ae60':'#2980b9'):'#2a3a4a';
+    const ang=(s&&s.angle)||0;const rad=ang*Math.PI/180;
+    const cx=w/2,cy=h/2-4,r=18;
+    const ax=cx+r*.72*Math.cos(rad),ay=cy+r*.72*Math.sin(rad);
+    return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="5" fill="#080f1a" stroke="${on?mc:'#1e2d42'}" stroke-width="1.5"/>
+      <circle cx="${w/2}" cy="${h/2-4}" r="23" fill="#0d1828" stroke="${mc}" stroke-width="${on?2:1.2}"/>
+      ${on?`<circle cx="${w/2}" cy="${h/2-4}" r="25" fill="none" stroke="${mc}" stroke-width=".8" opacity=".3"/>`:``}
+      <text x="${w/2}" y="${h/2-1}" text-anchor="middle" fill="${mc}" font-size="17" font-weight="700" font-family="sans-serif">M</text>
+      <text x="${w/2}" y="${h/2+12}" text-anchor="middle" fill="${on?mc:'#1e2d42'}" font-size="7" font-family="monospace">3~</text>
+      ${on?`<line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="${mc}" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="${ax}" cy="${ay}" r="2.5" fill="${mc}"/>`:``}
+      <rect x="4" y="${h-21}" width="${w-8}" height="17" rx="3" fill="#040c14"/>
+      <text x="${w/2}" y="${h-12}" text-anchor="middle" fill="${on?(cw?'#27ae60':'#2980b9'):'#2a3a4a'}" font-size="7.5" font-family="monospace" font-weight="700">${on?(cw?'↻ CW':'↺ CCW'):'■ STOP'}</text>
+      <text x="${w/2}" y="${h-4}" text-anchor="middle" fill="${on?'#5ec9e8':'#1a2a3a'}" font-size="6" font-family="monospace">${on?(s.rpm||'…')+' rpm':'—'}</text>
+      <text x="12" y="17" fill="#3498db" font-size="6.5" font-family="monospace">U</text>
+      <text x="35" y="17" fill="#27ae60" font-size="6.5" font-family="monospace">V</text>
+      <text x="58" y="17" fill="#e74c3c" font-size="6.5" font-family="monospace">W</text>
+    </svg>`;
+  },
+  defState:{running:false,dir:'STOP',angle:0,rpm:0},
+  logic(comp,sim){ /* handled in runMotorLogic() */ }
+},
+
+/* ── STAR-DELTA STARTER ─────────────────────────────────────────────────
+   NHP §6.1: Reduces starting current to Idol/3 = 1/3 of DOL inrush.
+   Reduces starting torque to Tdol/3. Transition star→delta via timer.
+   Main contactor (K1M) + Star contactor (K3M) + Delta contactor (K2M)
+   Terminals: L1/L2/L3 in, U/V/W out to motor, Timer controls transition.
+   ─────────────────────────────────────────────────────────────────────── */
+star_delta:{lbl:'Y/Δ',w:90,h:100,
+  terms:[
+    {id:'L1',x:12, y:4,  role:'pwr',lbl:'L1 Phase In'},
+    {id:'L2',x:45, y:4,  role:'pwr',lbl:'L2 Phase In'},
+    {id:'L3',x:78, y:4,  role:'pwr',lbl:'L3 Phase In'},
+    {id:'U', x:12, y:96, role:'pwr',lbl:'U to Motor'},
+    {id:'V', x:45, y:96, role:'pwr',lbl:'V to Motor'},
+    {id:'W', x:78, y:96, role:'pwr',lbl:'W to Motor'},
+    {id:'A1',x:12, y:50, role:'ctrl',lbl:'Coil A1 (+)'},
+    {id:'A2',x:78, y:50, role:'ctrl',lbl:'Coil A2 (−)'},
+    {id:'PE',x:45, y:50, role:'pwr',lbl:'PE Earth'},
+  ],
+  draw(w,h,s){
+    const ph = s&&s.phase||'off';
+    const isStar  = ph==='star';
+    const isDelta = ph==='delta';
+    const active  = isStar||isDelta;
+    const mc   = isDelta?'#27ae60':isStar?'#5ec9e8':'#2a3a4a';
+    const pct  = s&&s.pct||0;
+    return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="5" fill="#080f1a" stroke="${active?mc:'#1e2d42'}" stroke-width="1.5"/>
+      <text x="${w/2}" y="18" text-anchor="middle" fill="${mc}" font-size="9" font-weight="700" font-family="monospace">Y/Δ</text>
+      <text x="${w/2}" y="30" text-anchor="middle" fill="${isStar?'#5ec9e8':isDelta?'#2ecc71':'#2a4a5a'}" font-size="7" font-family="monospace">${isStar?'★ STAR':isDelta?'Δ DELTA':'■ OFF'}</text>
+      <rect x="8" y="36" width="${w-16}" height="7" rx="2" fill="#040c14" stroke="#1a2a3a" stroke-width=".8"/>
+      <rect x="8" y="36" width="${Math.round((w-16)*pct/100)}" height="7" rx="2" fill="${isStar?'#5ec9e8':isDelta?'#27ae60':'#1a3a2a'}"/>
+      <text x="${w/2}" y="51" text-anchor="middle" fill="#3a5a7a" font-size="6.5" font-family="monospace">${pct}% spd</text>
+      <text x="10" y="74" fill="#3498db" font-size="6" font-family="monospace">L1</text>
+      <text x="40" y="74" fill="#27ae60" font-size="6" font-family="monospace">L2</text>
+      <text x="70" y="74" fill="#e74c3c" font-size="6" font-family="monospace">L3</text>
+      <text x="10" y="90" fill="${active?'#3498db':'#1a3a5a'}" font-size="6" font-family="monospace">U</text>
+      <text x="40" y="90" fill="${active?'#27ae60':'#1a3a5a'}" font-size="6" font-family="monospace">V</text>
+      <text x="70" y="90" fill="${active?'#e74c3c':'#1a3a5a'}" font-size="6" font-family="monospace">W</text>
+    </svg>`;
+  },
+  defState:{phase:'off', pct:0, tick:0},
+  logic(comp,sim){ /* handled in runMotorLogic() */ }
+},
+
+/* ── VFD — Variable Frequency Drive ─────────────────────────────────────
+   NHP §9: V/Hz control. Istart ≈ FLA (near unity). Full torque at 0Hz.
+   Soft start/stop, inherent direction control, energy saving.
+   NHP: "Low start currents — theoretically infinite motor starts"
+   Terminals: L1/L2/L3 in (mains), U/V/W out (variable to motor), A1/A2 enable.
+   ─────────────────────────────────────────────────────────────────────── */
+vfd:{lbl:'VFD',w:90,h:100,
+  terms:[
+    {id:'L1',x:12, y:4,  role:'pwr',lbl:'L1 Mains In'},
+    {id:'L2',x:45, y:4,  role:'pwr',lbl:'L2 Mains In'},
+    {id:'L3',x:78, y:4,  role:'pwr',lbl:'L3 Mains In'},
+    {id:'U', x:12, y:96, role:'pwr',lbl:'U Motor Out'},
+    {id:'V', x:45, y:96, role:'pwr',lbl:'V Motor Out'},
+    {id:'W', x:78, y:96, role:'pwr',lbl:'W Motor Out'},
+    {id:'A1',x:12, y:50, role:'ctrl',lbl:'Run Enable'},
+    {id:'A2',x:78, y:50, role:'ctrl',lbl:'0V Ref'},
+    {id:'PE',x:45, y:50, role:'pwr',lbl:'PE Earth'},
+  ],
+  draw(w,h,s){
+    const hz = s&&s.hz||0;
+    const active = s&&s.active;
+    const pct = Math.round(hz/50*100);
+    const mc = active?`hsl(${120+hz*1.2},80%,50%)`:'#2a3a4a';
+    return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="5" fill="#080f1a" stroke="${active?mc:'#1e2d42'}" stroke-width="1.5"/>
+      <text x="${w/2}" y="16" text-anchor="middle" fill="${active?mc:'#2a4a3a'}" font-size="9" font-weight="700" font-family="monospace">VFD</text>
+      <text x="${w/2}" y="28" text-anchor="middle" fill="${active?mc:'#1a3a2a'}" font-size="8" font-family="monospace" font-weight="700">${hz.toFixed(1)}Hz</text>
+      <rect x="8" y="34" width="${w-16}" height="7" rx="2" fill="#040c14" stroke="#1a2a3a" stroke-width=".8"/>
+      <rect x="8" y="34" width="${Math.round((w-16)*pct/100)}" height="7" rx="2" fill="${active?mc:'#1a3a2a'}"/>
+      <text x="${w/2}" y="51" text-anchor="middle" fill="#3a5a7a" font-size="6.5" font-family="monospace">${pct}% speed</text>
+      <text x="${w/2}" y="65" text-anchor="middle" fill="${active?'#5ec9e8':'#2a4a5a'}" font-size="6" font-family="monospace">I≈${active?'FLA':'0'} (low inrush)</text>
+    </svg>`;
+  },
+  defState:{active:false, hz:0, tick:0},
+  logic(comp,sim){ /* handled in runMotorLogic() */ }
+},
+
+/* ── SOFT STARTER ───────────────────────────────────────────────────────
+   NHP §3.4: Adjustable torque ramp 0.5–10s. I_start = 1.5–2 × FLA.
+   Eliminates mechanical stress. No harmonics (unlike VFD).
+   ─────────────────────────────────────────────────────────────────────── */
+soft_starter:{lbl:'SS',w:80,h:90,
+  terms:[
+    {id:'L1',x:10, y:4,  role:'pwr',lbl:'L1 In'},
+    {id:'L2',x:40, y:4,  role:'pwr',lbl:'L2 In'},
+    {id:'L3',x:70, y:4,  role:'pwr',lbl:'L3 In'},
+    {id:'T1',x:10, y:86, role:'pwr',lbl:'T1 Out'},
+    {id:'T2',x:40, y:86, role:'pwr',lbl:'T2 Out'},
+    {id:'T3',x:70, y:86, role:'pwr',lbl:'T3 Out'},
+    {id:'A1',x:10, y:46, role:'ctrl',lbl:'Enable A1'},
+    {id:'A2',x:70, y:46, role:'ctrl',lbl:'Enable A2'},
+  ],
+  draw(w,h,s){
+    const ramp = s&&s.ramp||0;
+    const active = s&&s.active;
+    const col = active?`hsl(${270+ramp*0.9},80%,65%)`:'#2a3a4a';
+    return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="5" fill="#080f1a" stroke="${active?col:'#1e2d42'}" stroke-width="1.5"/>
+      <text x="${w/2}" y="16" text-anchor="middle" fill="${active?col:'#2a2a4a'}" font-size="8" font-weight="700" font-family="monospace">SOFT</text>
+      <rect x="8" y="22" width="${w-16}" height="7" rx="2" fill="#040c14" stroke="#1a1a3a" stroke-width=".8"/>
+      <rect x="8" y="22" width="${Math.round((w-16)*ramp/100)}" height="7" rx="2" fill="${active?col:'#1a1a3a'}"/>
+      <text x="${w/2}" y="40" text-anchor="middle" fill="${active?col:'#1a1a2a'}" font-size="7" font-family="monospace">${ramp}% torque</text>
+      <text x="${w/2}" y="55" text-anchor="middle" fill="${active?'#a855f7':'#2a1a3a'}" font-size="6" font-family="monospace">I≈1.75×FLA</text>
+    </svg>`;
+  },
+  defState:{active:false, ramp:0, tick:0},
+  logic(comp,sim){ /* handled in runMotorLogic() */ }
+},
+
+/* ── TERMINAL BLOCK ───────────────────────────────────────────── */
+terminal_block:{lbl:'X1',w:66,h:32,
+  terms:[
+    {id:'1t',x:8, y:4, role:'sig',lbl:'T1 Top'},{id:'1b',x:8, y:28,role:'sig',lbl:'T1 Bottom'},
+    {id:'2t',x:29,y:4, role:'sig',lbl:'T2 Top'},{id:'2b',x:29,y:28,role:'sig',lbl:'T2 Bottom'},
+    {id:'3t',x:50,y:4, role:'sig',lbl:'T3 Top'},{id:'3b',x:50,y:28,role:'sig',lbl:'T3 Bottom'},
+  ],
+  draw(w,h){return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect x="1" y="1" width="${w-2}" height="${h-2}" rx="2" fill="#0e1c2e" stroke="#2d4a68" stroke-width="1"/>
+    <line x1="${w/3}" y1="1" x2="${w/3}" y2="${h-1}" stroke="#1a3050" stroke-width=".8"/>
+    <line x1="${2*w/3}" y1="1" x2="${2*w/3}" y2="${h-1}" stroke="#1a3050" stroke-width=".8"/>
+    <circle cx="${w/6}" cy="${h/2}" r="3" fill="#e07b3a"/>
+    <circle cx="${w/2}" cy="${h/2}" r="3" fill="#e07b3a"/>
+    <circle cx="${5*w/6}" cy="${h/2}" r="3" fill="#e07b3a"/>
+  </svg>`},
+  defState:{},
+  logic(comp,sim){ /* handled in propagateAll() */ }
+},
+};
+
+/* ========================================================================
+   ELECTRICAL SIMULATION ENGINE  v8  — NHP Handbook physics
+   ========================================================================
+   Implements every rule from the motor-control simulator specification:
+   §1  AC source always injects 220V L/N/PE; 3-phase injects 231V each phase
+   §2  MCB: I²t thermal-magnetic + instantaneous short/earth trip, manual reset
+   §3  Contactor: coil picks up when vA1−vA2 ≥ 18V; FWD/REV interlock enforced
+   §4  Relay: same 18V coil differential, COM→NO or COM→NC switching
+   §5  Overload relay: Class 10 I²t thermal, latching, NC aux in control circuit
+   §6  Push buttons: NO momentary, NC default-closed, E-Stop latching NC
+   §7  Selector: exclusive FWD or REV routing
+   §8  Pilot lights: ≥18V differential across anode/cathode
+   §9  Motor: all 3 phases ≥180V to run; inrush 4–8×FLA (NHP §5.2); phase
+       sequence from net labels → CW/CCW; phase-loss detection
+   §10 Terminal block: direct pass-through
+   §11 Short circuit, earth fault, phase loss → fault cascade + protection trip
+   §12 Self-holding via aux NO wired back to coil circuit
+   ====================================================================== */
+
+/* ── state ─────────────────────────────────────────────────────────────── */
+const nodeNet = {};
+let   nets    = {};
+const I2t     = {};
+let   faultLog   = [];
+let   faultCount = 0;
+const motorInrush = {};
+
+/* ── ratings ────────────────────────────────────────────────────────────── */
+/* ── NHP Handbook Physics Constants ─────────────────────────────────────
+   Source: NHP Motor Control Pocket Book 2018
+   §3.4 Starting characteristics (DOL locked rotor I = 4…8 × FLA)
+   §3.3 Overload relay Class 10 (trip in 10s at 7.2×FLA, per IEC 60947-4-1)
+   §3.2 Contactor AC-3 duty = switching motor FLA under locked rotor
+   §5.2 DOL: locked rotor I = 4–8 Ie, torque = 1.5–3 Te, accel 0.2–5s
+   §6.1 Star-delta: Istart = Idol/3, Tstart = Tdol/3, accel 10–60s
+   Soft starter: Istart = 1.5–2 Ie (adjustable), torque ramp 0.5–10s
+   VFD: Istart ≈ FLA, constant V/Hz, full torque at low speed
+───────────────────────────────────────────────────────────────────────── */
+const RATED = {
+  mcb:10, mcb2p:16,
+  // Overload relay: Class 10A per IEC 60947-4-1; set to motor FLA
+  // Default FLA for a typical 4kW/400V/3Ph motor: P/(√3·V·η·PF) = 4000/(1.732·400·0.85·0.85) ≈ 8A
+  overload:8,
+  motor_3ph:8,        // FLA in A — overridden per-motor by motorParams below
+  contactor:0.5, contactor_rev:0.5, relay:0.08,
+  light_green:0.05, light_red:0.05, light_amber:0.05, psu:0.3,
+  star_delta:0.1, vfd:0.15, soft_starter:0.12,
+};
+
+/* ── Per-motor electrical parameters (NHP handbook §3.4 + IEC 60034) ────
+   FLA = P / (√3 × V × η × PF)  [full-load amps]
+   Starting methods affect current multiplier and acceleration time:
+     DOL:         I_start = 4–8 × FLA,  t_accel = 0.2–5 s
+     Star-Delta:  I_start = I_DOL / 3,  t_accel = 10–60 s (transition at ~80% speed)
+     Soft Start:  I_start = 1.5–2 × FLA adjustable, ramp 0.5–10 s
+     VFD:         I_start ≈ 1 × FLA (full torque at 0Hz), 0.5–60 s ramp
+   Locked rotor torque (LRT): 1.5–3 × FLT (full-load torque)
+   Slip at full load: typically 2–5% for squirrel-cage induction motors
+   Synchronous speed = 120 × f / p  (f=50Hz, p=poles)
+──────────────────────────────────────────────────────────────────────── */
+const motorParams = {};  // cid → {kW, poles, eta, pf, fla, rpm, slip, method}
+
+function getMotorFLA(cid) {
+  if(motorParams[cid]) return motorParams[cid].fla;
+  return RATED.motor_3ph;
+}
+
+function calcMotorFLA(kW, V=400, eta=0.85, pf=0.85) {
+  // IEC formula: I = P / (√3 × V × η × PF)
+  return kW * 1000 / (Math.sqrt(3) * V * eta * pf);
+}
+
+function syncRPM(poles=4, freq=50) {
+  return (120 * freq) / poles; // Ns = 120f/p
+}
+
+function fullLoadRPM(poles=4, freq=50, slip=0.04) {
+  return syncRPM(poles, freq) * (1 - slip);
+}
+
+/* ── Inrush multipliers by starting method (NHP §3.4 table) ───────────── */
+const INRUSH = {
+  dol:       { mult: 6,   ticks: 6  },  // 4–8×FLA; use 6× typical (§5.2)
+  star_delta: { mult: 2,   ticks: 18 },  // I_star = I_dol/3 = 6/3 = 2×FLA (§6.1)
+  soft:      { mult: 1.75, ticks: 25 },  // 1.5–2×FLA adjustable (§3.4)
+  vfd:       { mult: 1.1,  ticks: 8  },  // ≈1×FLA (near unity) (§9.3)
+};
+
+const DT = 0.08;
+
+/* ── Star-delta transition state ─────────────────────────────────────── */
+const sdState = {}; // cid → {phase:'star'|'delta'|'off', tick:0}
+
+/* ════════════════════════════════════════════════════════════════════════
+   NET BUILDER
+   ════════════════════════════════════════════════════════════════════════ */
+function buildNets(){
+  nets = {};
+  const assigned = {};
+  let nid = 0;
+  const key = (cid,tid) => cid+'__'+tid;
+
+  function getOrCreate(cid,tid){
+    const k=key(cid,tid);
+    if(assigned[k]) return assigned[k];
+    const id='n'+(nid++);
+    nets[id]={V:0,I:0,label:'',nodes:[],
+              isPhase:false,isNeutral:false,isPE:false,
+              is24V:false,is0V:false,isShort:false,isEarthFault:false,
+              isL1:false,isL2:false,isL3:false};
+    assigned[k]=id;
+    nets[id].nodes.push({cid,tid});
+    return id;
+  }
+  function merge(a,b){
+    if(a===b) return a;
+    nets[a].nodes.forEach(n=>{ assigned[key(n.cid,n.tid)]=a; });
+    nets[b].nodes.forEach(n=>{ assigned[key(n.cid,n.tid)]=a; nets[a].nodes.push(n); });
+    delete nets[b]; return a;
+  }
+
+  Object.keys(comps).forEach(cid=>{
+    DEFS[comps[cid].type].terms.forEach(t=>getOrCreate(cid,t.id));
+  });
+  wires.forEach(w=>{
+    const a=assigned[key(w.from.cid,w.from.tid)];
+    const b=assigned[key(w.to.cid,  w.to.tid  )];
+    if(a&&b&&a!==b) merge(a,b);
+  });
+  Object.keys(comps).forEach(cid=>{
+    if(!nodeNet[cid]) nodeNet[cid]={};
+    DEFS[comps[cid].type].terms.forEach(t=>{
+      nodeNet[cid][t.id]=assigned[key(cid,t.id)]||null;
+    });
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   VOLTAGE INJECTION & PROPAGATION
+   ════════════════════════════════════════════════════════════════════════ */
+function resetNets(){
+  Object.values(nets).forEach(n=>{
+    n.V=0; n.I=0; n.label='';
+    n.isPhase=false; n.isNeutral=false; n.isPE=false;
+    n.is24V=false; n.is0V=false; n.isShort=false; n.isEarthFault=false;
+    n.isL1=false; n.isL2=false; n.isL3=false;
+  });
+}
+
+function setNet(cid,tid,V,flags){
+  const nid=nodeNet[cid]&&nodeNet[cid][tid];
+  if(!nid||!nets[nid]) return;
+  const n=nets[nid];
+  n.V=Math.max(n.V,V);
+  if(flags) Object.assign(n,flags);
+  if(!n.label && flags){
+    if(flags.isPhase&&!flags.isL1&&!flags.isL2&&!flags.isL3) n.label='L';
+    if(flags.isL1) n.label='L1';
+    if(flags.isL2) n.label='L2';
+    if(flags.isL3) n.label='L3';
+    if(flags.isNeutral) n.label='N';
+    if(flags.isPE)      n.label='PE';
+    if(flags.is24V)     n.label='+24V';
+    if(flags.is0V)      n.label='0V';
+  }
+}
+
+function passV(cid,fromTid,toTid){
+  const fn=nodeNet[cid]&&nodeNet[cid][fromTid];
+  const tn=nodeNet[cid]&&nodeNet[cid][toTid];
+  if(!fn||!tn||!nets[fn]||!nets[tn]) return;
+  const s=nets[fn], d=nets[tn];
+  if(s.V<=0) return;
+  d.V=Math.max(d.V,s.V);
+  if(s.isPhase)   d.isPhase=true;
+  if(s.isL1)      d.isL1=true;
+  if(s.isL2)      d.isL2=true;
+  if(s.isL3)      d.isL3=true;
+  if(s.isNeutral) d.isNeutral=true;
+  if(s.isPE)      d.isPE=true;
+  if(s.is24V)     d.is24V=true;
+  if(s.is0V)      d.is0V=true;
+  if(s.label && !d.label) d.label=s.label;
+}
+
+function injectSources(){
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type==='ac220'){
+      setNet(cid,'L', 231,{isPhase:true});
+      setNet(cid,'N',   0,{isNeutral:true});
+      setNet(cid,'PE',  0,{isPE:true});
+    }
+    if(c.type==='ac3ph'){
+      setNet(cid,'L1',231,{isPhase:true,isL1:true});
+      setNet(cid,'L2',231,{isPhase:true,isL2:true});
+      setNet(cid,'L3',231,{isPhase:true,isL3:true});
+      setNet(cid,'N',   0,{isNeutral:true});
+      setNet(cid,'PE',  0,{isPE:true});
+    }
+  });
+}
+
+function propagateAll(){
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+
+    if(c.type==='mcb' && c.state.closed)     passV(cid,'IN','OUT');
+
+    if(c.type==='mcb2p' && c.state.closed){
+      passV(cid,'L_IN','L_OUT');
+      passV(cid,'N_IN','N_OUT');
+    }
+
+    if(c.type==='psu'){
+      const Ln=nodeNet[cid]&&nodeNet[cid]['L'];
+      const Nn=nodeNet[cid]&&nodeNet[cid]['N'];
+      // Require both L (≥200V phase) AND N (neutral) present for proper operation
+      const hasL=Ln&&nets[Ln]&&nets[Ln].V>=200;
+      const hasN=Nn&&nets[Nn]&&(nets[Nn].isNeutral||nets[Nn].V===0);
+      const on=hasL&&hasN;
+      if(on){
+        setNet(cid,'+24V',24,{is24V:true});
+        setNet(cid,'0V',   0,{is0V:true});
+      }
+      if(on!==c.state.on){ c.state.on=on; engine.redraw(cid); }
+    }
+
+    // Contactors: FWD passes L1→T1,L2→T2,L3→T3 (normal phase order)
+    if(c.type==='contactor' && c.state.active){
+      passV(cid,'L1','T1'); passV(cid,'L2','T2'); passV(cid,'L3','T3');
+      passV(cid,'NO_in','NO_out');  // aux NO for self-holding
+    }
+    // REV contactor: L3→T1, L2→T2, L1→T3 (phases L1↔L3 swapped = reverse rotation)
+    if(c.type==='contactor_rev' && c.state.active){
+      // Copy L3 label to T1 and L1 label to T3 for direction detection
+      const L3n=nodeNet[cid]&&nodeNet[cid]['L3'];
+      const T1n=nodeNet[cid]&&nodeNet[cid]['T1'];
+      if(L3n&&T1n&&nets[L3n]&&nets[T1n]){
+        nets[T1n].V=Math.max(nets[T1n].V,nets[L3n].V);
+        nets[T1n].isPhase=true; nets[T1n].isL3=true; // mark T1 as fed by L3
+      }
+      passV(cid,'L2','T2');
+      const L1n=nodeNet[cid]&&nodeNet[cid]['L1'];
+      const T3n=nodeNet[cid]&&nodeNet[cid]['T3'];
+      if(L1n&&T3n&&nets[L1n]&&nets[T3n]){
+        nets[T3n].V=Math.max(nets[T3n].V,nets[L1n].V);
+        nets[T3n].isPhase=true; nets[T3n].isL1=true;
+      }
+      passV(cid,'NO_in','NO_out');
+    }
+
+    if(c.type==='relay'){
+      if(c.state.active){ passV(cid,'COM','NO'); }
+      else               { passV(cid,'COM','NC'); }
+    }
+
+    if(c.type==='overload' && !c.state.tripped){
+      passV(cid,'1','1o'); passV(cid,'2','2o'); passV(cid,'3','3o');
+      passV(cid,'95_in','95');  // NC aux passes when not tripped
+    }
+    if(c.type==='overload' && c.state.tripped){
+      passV(cid,'97_in','97');  // NO aux closes when tripped
+    }
+
+    if(c.type==='terminal_block'){
+      ['1','2','3'].forEach(n=>{ passV(cid,n+'t',n+'b'); passV(cid,n+'b',n+'t'); });
+    }
+
+    // Star-delta: passes power L→U when active (star or delta phase)
+    if(c.type==='star_delta'){
+      const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+      const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+      const vA1=A1n&&nets[A1n]?nets[A1n].V:0;
+      const vA2=A2n&&nets[A2n]?nets[A2n].V:0;
+      const coilOn = (vA1-vA2)>=18;
+      if(coilOn && c.state.phase!=='off'){
+        passV(cid,'L1','U'); passV(cid,'L2','V'); passV(cid,'L3','W');
+      }
+    }
+
+    // VFD: active when enable signal on A1/A2 and L1/L2/L3 present
+    if(c.type==='vfd'){
+      const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+      const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+      const L1n=nodeNet[cid]&&nodeNet[cid]['L1'];
+      const vA1=A1n&&nets[A1n]?nets[A1n].V:0;
+      const vA2=A2n&&nets[A2n]?nets[A2n].V:0;
+      const hasL=L1n&&nets[L1n]&&nets[L1n].V>=180;
+      const enabled = hasL && (vA1-vA2)>=18;
+      if(enabled && c.state.active){
+        // VFD outputs synthetic 3-phase at controlled frequency
+        setNet(cid,'U',231,{isPhase:true,isL1:true});
+        setNet(cid,'V',231,{isPhase:true,isL2:true});
+        setNet(cid,'W',231,{isPhase:true,isL3:true});
+      }
+    }
+
+    // Soft starter: ramp pass-through when active
+    if(c.type==='soft_starter'){
+      const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+      const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+      const vA1=A1n&&nets[A1n]?nets[A1n].V:0;
+      const vA2=A2n&&nets[A2n]?nets[A2n].V:0;
+      const coilOn=(vA1-vA2)>=18;
+      if(coilOn && c.state.active && c.state.ramp>=95){
+        passV(cid,'L1','T1'); passV(cid,'L2','T2'); passV(cid,'L3','T3');
+      }
+    }
+
+    if(c.type==='pushbutton_no'  && c.state.pressed)  passV(cid,'in','out');
+    if(c.type==='pushbutton_nc'  && !c.state.pressed) passV(cid,'in','out');
+    if(c.type==='estop'          && !c.state.pressed) passV(cid,'in','out');
+
+    if(c.type==='selector'){
+      if(c.state.pos===1) passV(cid,'in','FWD');
+      if(c.state.pos===2) passV(cid,'in','REV');
+    }
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   COIL LOGIC  — contactor & relay voltage-driven pickup
+   ════════════════════════════════════════════════════════════════════════ */
+function runContactorLogic(faults){
+  // §3: Electrical interlock — both FWD + REV on simultaneously = phase short
+  let fwdOn=false, revOn=false;
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type==='contactor'     && c.state.active) fwdOn=true;
+    if(c.type==='contactor_rev' && c.state.active) revOn=true;
+  });
+  if(fwdOn && revOn){
+    faults.push({level:'arc', msg:'⚡ INTERLOCK FAULT: FWD+REV contactors energised simultaneously — phase-to-phase short!'});
+    Object.keys(comps).forEach(cid=>{
+      const c=comps[cid];
+      if(c.type==='contactor'||c.type==='contactor_rev'){ c.state.active=false; engine.redraw(cid); }
+    });
+  }
+
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='contactor' && c.type!=='contactor_rev') return;
+    const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+    const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+    const vA1=A1n&&nets[A1n] ? nets[A1n].V : 0;
+    const vA2=A2n&&nets[A2n] ? nets[A2n].V : 0;
+    const coilV = vA1 - vA2;   // must be ≥18V positive
+    const wasActive=c.state.active;
+    c.state.active = coilV >= 18;
+    if(c.state.active !== wasActive) engine.redraw(cid);
+  });
+}
+
+function runRelayLogic(){
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='relay') return;
+    const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+    const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+    const vA1=A1n&&nets[A1n]?nets[A1n].V:0;
+    const vA2=A2n&&nets[A2n]?nets[A2n].V:0;
+    const wasActive=c.state.active;
+    c.state.active=(vA1-vA2)>=18;
+    if(c.state.active!==wasActive) engine.redraw(cid);
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   CURRENT CALCULATION
+   ════════════════════════════════════════════════════════════════════════ */
+function calcCurrents(){
+  Object.values(nets).forEach(n=>n.I=0);
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    let I=0;
+    switch(c.type){
+      case 'motor_3ph': {
+        // NHP §5.2: DOL locked rotor I = 4–8 × FLA (use 6× typical)
+        // Inrush decays over INRUSH.dol.ticks simulation steps
+        const fla = getMotorFLA(cid);
+        const method = (motorParams[cid]&&motorParams[cid].method)||'dol';
+        const inrushCfg = INRUSH[method]||INRUSH.dol;
+        if(c.state.running){
+          if(!motorInrush[cid]) motorInrush[cid]=0;
+          if(motorInrush[cid]>0){
+            // Inrush phase — current decays from peak to FLA over ticks
+            const ratio = motorInrush[cid]/inrushCfg.ticks;
+            I = fla*(1 + (inrushCfg.mult-1)*ratio);
+            motorInrush[cid]--;
+          } else {
+            // Full-load steady state + 5% load variation
+            I = fla*(0.95+Math.random()*0.1);
+          }
+        }
+        break;
+      }
+      case 'star_delta': {
+        // Star-delta draws coil current when active
+        I = c.state.phase!=='off' ? RATED.star_delta : 0;
+        // Also models motor current during starting (reflected through terminals)
+        break;
+      }
+      case 'vfd': {
+        // VFD: mains current ≈ output current (unity PF on input not modeled here)
+        I = c.state.active ? RATED.vfd : 0;
+        break;
+      }
+      case 'soft_starter': {
+        I = c.state.active ? RATED.soft_starter : 0;
+        break;
+      }
+      case 'contactor': case 'contactor_rev': I=c.state.active?RATED.contactor:0; break;
+      case 'relay':     I=c.state.active?RATED.relay:0; break;
+      case 'light_green': case 'light_red': case 'light_amber': I=c.state.on?RATED.light_green:0; break;
+      case 'psu':       I=c.state.on?RATED.psu:0; break;
+    }
+    if(I<=0) return;
+    const tid = getSupplyTerminal(c);
+    if(!tid) return;
+    const nid=nodeNet[cid]&&nodeNet[cid][tid];
+    if(nid&&nets[nid]) nets[nid].I+=I;
+  });
+}
+
+function getSupplyTerminal(comp){
+  switch(comp.type){
+    case 'motor_3ph': return 'U';
+    case 'star_delta': return 'A1';
+    case 'vfd': return 'L1';
+    case 'soft_starter': return 'A1';
+    case 'light_green': case 'light_red': case 'light_amber': return 'in';
+    case 'contactor': case 'contactor_rev': return 'A1';
+    case 'relay': return 'A1';
+    case 'psu':   return 'L';
+    default: return null;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   FAULT DETECTION
+   ════════════════════════════════════════════════════════════════════════ */
+function detectFaults(){
+  const faults=[];
+  Object.values(nets).forEach(n=>{ n.isShort=false; n.isEarthFault=false; });
+
+  Object.values(nets).forEach(n=>{
+    // L-N short circuit
+    if(n.isPhase && n.isNeutral){ n.isShort=true; n.I=9999; faults.push({level:'arc', msg:'⚡ SHORT CIRCUIT: Phase–Neutral bolted fault! Instantaneous trip.'}); }
+    // DC short
+    if(n.is24V   && n.is0V)     { n.isShort=true; n.I=9999; faults.push({level:'arc', msg:'⚡ DC SHORT: +24V directly connected to 0V!'}); }
+    // Earth fault (L-PE)
+    if(n.isPhase && n.isPE)     { n.isEarthFault=true; n.I=2000; faults.push({level:'fault', msg:'⚠ EARTH FAULT: Phase connected to PE!'}); }
+    // L-L phase-to-phase short (two different phases on same net)
+    const phaseCount=[n.isL1,n.isL2,n.isL3].filter(Boolean).length;
+    if(phaseCount>=2){ n.isShort=true; n.I=9999; faults.push({level:'arc', msg:'⚡ PHASE-PHASE SHORT: L-L bolted fault detected!'}); }
+  });
+
+  // Missing neutral return path: motor or load running but no neutral connected
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(!c.type.startsWith('light_')&&c.type!=='motor_3ph') return;
+    const inNet=engine.netOf(cid,'in')||engine.netOf(cid,'U');
+    const retNet=engine.netOf(cid,'0V')||engine.netOf(cid,'V');
+    if(inNet&&inNet.V>=18&&(!retNet||retNet.V===0)&&retNet&&!retNet.isNeutral&&!retNet.is0V){
+      faults.push({level:'warn', msg:`⚠ FLOATING CIRCUIT: ${cid} has no return path (neutral/0V not connected)`});
+    }
+  });
+
+  // Phase loss / imbalance on running motor
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='motor_3ph'||!c.state.running) return;
+    const vu=getNetV(cid,'U'), vv=getNetV(cid,'V'), vw=getNetV(cid,'W');
+    const ok=[vu,vv,vw].filter(v=>v>=180).length;
+    if(ok===2){
+      faults.push({level:'fault', msg:`⚠ PHASE LOSS: Motor ${cid} running on 2 phases — trip risk!`});
+      const un=nodeNet[cid]&&nodeNet[cid]['U']; if(un&&nets[un]) nets[un].I=RATED.motor_3ph*2.5;
+    }
+  });
+  return faults;
+}
+
+function getNetV(cid,tid){
+  const n=nodeNet[cid]&&nodeNet[cid][tid]; return n&&nets[n]?nets[n].V:0;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   PROTECTION  — MCB + Overload Relay
+   ════════════════════════════════════════════════════════════════════════ */
+function runProtection(faults){
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='mcb'&&c.type!=='mcb2p') return;
+    if(!c.state.closed) return;
+    if(!I2t[cid]) I2t[cid]=0;
+
+    const outTid=c.type==='mcb'?'OUT':'L_OUT';
+    const outNid=nodeNet[cid]&&nodeNet[cid][outTid];
+    const outNet=outNid&&nets[outNid];
+    const netI=outNet?outNet.I:0;
+    const rating=RATED[c.type];
+
+    // Instantaneous magnetic trip: short or earth fault
+    if(outNet&&(outNet.isShort||outNet.isEarthFault)){
+      c.state.closed=false;
+      c.state.tripped_fault=outNet.isShort?'SHORT':'EARTH';
+      I2t[cid]=0;
+      faults.push({level:'trip', msg:`🔴 MCB ${cid} TRIPPED (${c.state.tripped_fault}) — instantaneous trip!`});
+      engine.redraw(cid); return;
+    }
+
+    // Thermal-magnetic I²t (IEC 60898 Type B, k=20)
+    if(netI>rating){
+      I2t[cid]+=netI*netI*DT;
+      if(I2t[cid]>=rating*rating*20){
+        c.state.closed=false; c.state.tripped_fault='OVERLOAD'; I2t[cid]=0;
+        faults.push({level:'trip', msg:`🟡 MCB ${cid} TRIPPED (thermal) — I=${netI.toFixed(1)}A rated ${rating}A`});
+        engine.redraw(cid);
+      } else {
+        const pct=Math.round(I2t[cid]/(rating*rating*20)*100);
+        if(pct>0&&pct%25===0) faults.push({level:'warn', msg:`⚠ MCB ${cid}: thermal energy at ${pct}% of trip (I=${netI.toFixed(1)}A)`});
+      }
+    } else { I2t[cid]=Math.max(0,I2t[cid]-rating*rating*DT*0.5); }
+  });
+
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='overload') return;
+    if(!I2t[cid]) I2t[cid]=0;
+    const n1id=nodeNet[cid]&&nodeNet[cid]['1'];
+    const net1=n1id&&nets[n1id];
+    const netI=net1?net1.I:0;
+    // NHP §3.3: Overload relay set to motor FLA. Find connected motor FLA.
+    // Try to find motor connected downstream through wires
+    let motorFLA = RATED.overload;
+    wires.forEach(w=>{
+      const fromOL=(w.from.cid===cid&&(w.from.tid==='1o'||w.from.tid==='2o'||w.from.tid==='3o'));
+      const toOL  =(w.to.cid===cid  &&(w.to.tid==='1o'  ||w.to.tid==='2o'  ||w.to.tid==='3o'));
+      const peerCid=fromOL?w.to.cid:toOL?w.from.cid:null;
+      if(peerCid&&comps[peerCid]&&comps[peerCid].type==='motor_3ph'){
+        motorFLA=getMotorFLA(peerCid);
+      }
+    });
+    const rating=motorFLA; // relay set to motor FLA per NHP §3.3
+
+    if(c.state.tripped) return;  // latched until manual reset — NHP §3.3 "manual reset"
+
+    if(net1&&net1.isShort){
+      c.state.tripped=true; I2t[cid]=0;
+      faults.push({level:'trip', msg:`🔴 OL Relay ${cid} TRIPPED — short circuit through motor path!`});
+      engine.redraw(cid); return;
+    }
+
+    if(netI>rating){
+      // NHP §3.3: Class 10A — trips within 10s at 7.2×Ie (cold), 2s at 7.2×Ie (hot)
+      // I²t threshold: at 7.2×FLA for 10s: k = (7.2²×10) / (FLA²) ≈ 518
+      // At 1.5×FLA (just over trip threshold): k ≈ 45 seconds to trip (Class 10)
+      I2t[cid]+=netI*netI*DT;
+      const tripThreshold = rating*rating*45; // Class 10A: IEC 60947-4-1
+      if(I2t[cid]>=tripThreshold){
+        c.state.tripped=true; I2t[cid]=0;
+        faults.push({level:'trip', msg:`🟡 OL Relay ${cid} TRIPPED (Class 10A) — I=${netI.toFixed(1)}A, FLA=${rating.toFixed(1)}A`});
+        engine.redraw(cid);
+      } else {
+        const pct=Math.round(I2t[cid]/tripThreshold*100);
+        // NHP: warn at 50% and 80% thermal capacity
+        if(pct===50||pct===80){
+          faults.push({level:'warn', msg:`⚠ OL ${cid}: thermal capacity ${pct}% — I=${netI.toFixed(1)}A (FLA=${rating.toFixed(1)}A)`});
+        }
+        if(netI>rating*1.5){
+          faults.push({level:'warn', msg:`⚠ OL ${cid}: overload ×${(netI/rating).toFixed(1)} — trip imminent`});
+        }
+      }
+    } else { I2t[cid]=Math.max(0,I2t[cid]-rating*0.3*DT); } // thermal cooling
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   OUTPUT DEVICES
+   ════════════════════════════════════════════════════════════════════════ */
+function runLightLogic(){
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(!c.type.startsWith('light_')) return;
+    const vi=getNetV(cid,'in'), vc=getNetV(cid,'0V');
+    const wasOn=c.state.on;
+    c.state.on=(vi-vc)>=18;
+    if(c.state.on!==wasOn) engine.redraw(cid);
+  });
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   MOTOR LOGIC — NHP Handbook Physics
+   §5.2  DOL: locked rotor I=4–8×FLA, t_accel=0.2–5s
+   §6.1  Star-delta: I_star=I_dol/3, transition at ~80% speed (30–60s)
+   §3.4  Soft start: adjustable ramp 0.5–10s, I=1.5–2×FLA
+   §9    VFD: V/Hz control, full torque from 0Hz, I≈FLA throughout
+   Ns = 120f/p (sync speed), Nr = Ns(1-s) (rotor speed), s ≈ 0.04 at FL
+───────────────────────────────────────────────────────────────────────── */
+function runMotorLogic(){
+  // --- STAR-DELTA starter logic (NHP §6.1) ---
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='star_delta') return;
+    const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+    const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+    const L1n=nodeNet[cid]&&nodeNet[cid]['L1'];
+    const vA1=A1n&&nets[A1n]?nets[A1n].V:0;
+    const vA2=A2n&&nets[A2n]?nets[A2n].V:0;
+    const hasL=L1n&&nets[L1n]&&nets[L1n].V>=180;
+    const coilOn=(vA1-vA2)>=18;
+    const wasOff=c.state.phase==='off';
+    if(coilOn&&hasL){
+      if(wasOff){
+        // NHP §6.1: Start in Star (Y) — reduced voltage starter
+        c.state.phase='star'; c.state.tick=0; c.state.pct=0;
+        motorInrush[cid+'_sd']=INRUSH.star_delta.ticks;
+      } else {
+        c.state.tick=(c.state.tick||0)+1;
+        // Ramp speed percentage: star phase takes ~30s (375 ticks at 80ms)
+        // Transition to delta at ~80% speed (NHP §6.1: "changeover from star to delta")
+        if(c.state.phase==='star'){
+          c.state.pct=Math.min(80, Math.round(c.state.tick/375*80));
+          if(c.state.tick>=375){ c.state.phase='delta'; } // switch to delta
+        } else if(c.state.phase==='delta'){
+          c.state.pct=Math.min(100, 80+Math.round((c.state.tick-375)/125*20));
+        }
+      }
+    } else {
+      c.state.phase='off'; c.state.pct=0; c.state.tick=0;
+    }
+    engine.redraw(cid);
+  });
+
+  // --- VFD logic (NHP §9: V/Hz control) ---
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='vfd') return;
+    const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+    const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+    const L1n=nodeNet[cid]&&nodeNet[cid]['L1'];
+    const vA1=A1n&&nets[A1n]?nets[A1n].V:0;
+    const vA2=A2n&&nets[A2n]?nets[A2n].V:0;
+    const hasL=L1n&&nets[L1n]&&nets[L1n].V>=180;
+    const enabled=hasL&&(vA1-vA2)>=18;
+    const wasActive=c.state.active;
+    if(enabled){
+      c.state.active=true;
+      // VFD ramps from 0 to 50Hz over ~125 ticks (10 seconds, adjustable)
+      c.state.hz=Math.min(50, (c.state.hz||0)+0.4);
+    } else {
+      // VFD deceleration ramp (controlled stop)
+      c.state.hz=Math.max(0,(c.state.hz||0)-0.4);
+      if(c.state.hz<=0) c.state.active=false;
+    }
+    if(c.state.active!==wasActive||enabled) engine.redraw(cid);
+  });
+
+  // --- Soft Starter logic (NHP §3.4) ---
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='soft_starter') return;
+    const A1n=nodeNet[cid]&&nodeNet[cid]['A1'];
+    const A2n=nodeNet[cid]&&nodeNet[cid]['A2'];
+    const L1n=nodeNet[cid]&&nodeNet[cid]['L1'];
+    const vA1=A1n&&nets[A1n]?nets[A1n].V:0;
+    const vA2=A2n&&nets[A2n]?nets[A2n].V:0;
+    const hasL=L1n&&nets[L1n]&&nets[L1n].V>=180;
+    const enabled=hasL&&(vA1-vA2)>=18;
+    if(enabled){
+      c.state.active=true;
+      // Ramp torque from 0→100% over ~62 ticks (~5 seconds, NHP §3.4: 0.5–10s)
+      c.state.ramp=Math.min(100,(c.state.ramp||0)+1.6);
+    } else {
+      c.state.ramp=Math.max(0,(c.state.ramp||0)-3.2); // faster decel ramp
+      if(c.state.ramp<=0) c.state.active=false;
+    }
+    engine.redraw(cid);
+  });
+
+  // --- 3-Phase Motor logic with real NHP physics ---
+  Object.keys(comps).forEach(cid=>{
+    const c=comps[cid];
+    if(c.type!=='motor_3ph') return;
+    const vu=getNetV(cid,'U'), vv=getNetV(cid,'V'), vw=getNetV(cid,'W');
+    const allPhases=vu>=180&&vv>=180&&vw>=180;
+    const wasRun=c.state.running;
+
+    // Initialise motor params if not set
+    if(!motorParams[cid]){
+      // Default: 4kW, 4-pole, 50Hz, η=0.85, PF=0.85 → FLA≈8A, Ns=1500rpm, Nr≈1440rpm
+      const kW=4, poles=4, freq=50, eta=0.85, pf=0.85, slip=0.04;
+      const fla=calcMotorFLA(kW,400,eta,pf);
+      motorParams[cid]={kW,poles,freq,eta,pf,slip,fla,
+        syncRpm:syncRPM(poles,freq), rpm:0, method:'dol'};
+    }
+    const mp=motorParams[cid];
+
+    if(allPhases&&!wasRun){
+      // DOL start: set inrush counter (NHP §5.2: 4–8×FLA, accel 0.2–5s)
+      motorInrush[cid]=INRUSH.dol.ticks;
+    }
+    c.state.running=allPhases;
+
+    if(c.state.running){
+      c.state.dir=detectMotorDir(cid);
+      // NHP: synchronous speed Ns=120f/p, rotor runs at Nr=Ns(1−s)
+      // Simulate acceleration: RPM ramps up over inrush period
+      const inrushLeft=motorInrush[cid]||0;
+      const rampRatio=1-(inrushLeft/Math.max(1,INRUSH.dol.ticks));
+      mp.rpm = Math.round(mp.syncRpm*(1-mp.slip)*rampRatio + 0.5);
+      c.state.rpm=mp.rpm;
+      // Rotate angle for visual
+      const step=c.state.dir==='CCW'?-14:14;
+      c.state.angle=((c.state.angle||0)+step+360)%360;
+      if(inrushLeft>0) motorInrush[cid]--;
+    } else {
+      c.state.dir='STOP';
+      mp.rpm=0; c.state.rpm=0;
+      motorInrush[cid]=0;
+    }
+    engine.redraw(cid);
+  });
+}
+
+function detectMotorDir(cid){
+  /* ── Real 3-phase rotation direction physics ──────────────────────────
+     Rule: The phase SEQUENCE arriving at U/V/W determines rotation.
+     Canonical CW  = L1→U, L2→V, L3→W  (positive phase sequence)
+     Any swap of two phases REVERSES the rotating field → CCW.
+     e.g.  L1→U, L2→W, L3→V  (V and W swapped)  → CCW
+           L1→V, L2→U, L3→W  (U and V swapped)  → CCW
+           L1→W, L2→V, L3→U  (U and W swapped)  → CCW
+     This is the fundamental 3-phase induction motor reversal law.
+  ─────────────────────────────────────────────────────────────────────── */
+
+  // Read which phase label (L1/L2/L3) is on each motor terminal net
+  function phaseAt(tid){
+    const nid = nodeNet[cid] && nodeNet[cid][tid];
+    if(!nid || !nets[nid]) return null;
+    const n = nets[nid];
+    if(n.isL1) return 1;
+    if(n.isL2) return 2;
+    if(n.isL3) return 3;
+    return null;  // unknown / no phase label propagated
+  }
+
+  const atU = phaseAt('U');
+  const atV = phaseAt('V');
+  const atW = phaseAt('W');
+
+  // If we can read all three phase identities, use the sequence directly
+  if(atU !== null && atV !== null && atW !== null){
+    // CW canonical: U=L1(1), V=L2(2), W=L3(3)
+    // Count how many swaps from canonical. Each swap = direction flip.
+    // Easiest: build the permutation [atU, atV, atW] and count its parity.
+    // Even permutation (0 or 2 swaps) = CW. Odd permutation (1 swap) = CCW.
+    const perm = [atU, atV, atW]; // e.g. [1,2,3] CW, [1,3,2] CCW, [3,2,1] CCW
+    // Count inversions to determine parity
+    let inversions = 0;
+    for(let i=0;i<3;i++) for(let j=i+1;j<3;j++) if(perm[i]>perm[j]) inversions++;
+    // Odd inversions = odd permutation = reversed field = CCW
+    return (inversions % 2 === 0) ? 'CW' : 'CCW';
+  }
+
+  // Fallback: if phase labels didn't fully propagate (e.g. no 3-phase source
+  // with distinct labels), assume CW as the safe default
+  return 'CW';
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   ENGINE API
+   ════════════════════════════════════════════════════════════════════════ */
+const engine = {
+  get(cid,tid){ const n=nodeNet[cid]&&nodeNet[cid][tid]; return !!(n&&nets[n]&&nets[n].V>0); },
+  getV(cid,tid){ const n=nodeNet[cid]&&nodeNet[cid][tid]; return n&&nets[n]?nets[n].V:0; },
+  getI(cid,tid){ const n=nodeNet[cid]&&nodeNet[cid][tid]; return n&&nets[n]?nets[n].I:0; },
+  set(){/* no-op: voltages from net model */},
+  redraw(cid){
+    const c=comps[cid]; if(!c) return;
+    const b=document.querySelector(`#comp-${cid} .comp-body`);
+    if(b) b.innerHTML=DEFS[c.type].draw(DEFS[c.type].w,DEFS[c.type].h,c.state);
+  },
+  netOf(cid,tid){ const n=nodeNet[cid]&&nodeNet[cid][tid]; return n&&nets[n]?nets[n]:null; }
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+   FAULT LOG
+   ════════════════════════════════════════════════════════════════════════ */
+function addFaultLog(entries){
+  const now=new Date();
+  const ts=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}.${String(now.getMilliseconds()).padStart(3,'0')}`;
+  entries.forEach(e=>{ faultLog.unshift({ts,msg:e.msg,level:e.level}); faultCount++; });
+  if(faultLog.length>80) faultLog=faultLog.slice(0,80);
+  updateFaultPanel();
+}
+
+function updateFaultPanel(){
+  const fp=document.getElementById('fault-panel');
+  if(!fp) return;
+  if(!faultLog.length){ fp.innerHTML='<div style="color:var(--tx2);font-size:10px;font-family:var(--font-mono);padding:6px 4px">No faults recorded.</div>'; return; }
+  fp.innerHTML=faultLog.map(f=>{
+    const col=f.level==='arc'?'#ff3300':f.level==='trip'?'#e07b3a':f.level==='fault'?'#f39c12':'#5ec9e8';
+    return `<div style="padding:3px 4px;border-bottom:.5px solid var(--bd0)">
+      <span style="font-size:8px;color:var(--tx2);font-family:var(--font-mono)">${f.ts}</span>
+      <div style="font-size:9.5px;color:${col};font-family:var(--font-mono);line-height:1.4">${f.msg}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ========================================================================
+   DUCT DRAWING
+   ====================================================================== */
+function mkEl(tag,attrs){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  if(attrs)Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));
+  return e;
+}
+
+function getPanelRect(){
+  const p=document.getElementById('panel');
+  const wr=WS.getBoundingClientRect();
+  const pr=p.getBoundingClientRect();
+  return{L:pr.left-wr.left,T:pr.top-wr.top,R:pr.right-wr.left,B:pr.bottom-wr.top,W:pr.width,H:pr.height};
+}
+
+function drawDucts(){
+  ductSvg.innerHTML='';
+  const PR=getPanelRect();
+  const H_DUCTS = getHDucts();
+
+  /* === HORIZONTAL DUCTS (one per rail, placed below each rail) === */
+  H_DUCTS.forEach(d=>{
+    const x=PR.L+12, w=PR.W-24, y=PR.T+d.y, h=DUCT_H;
+    if(y+h > PR.B || y < PR.T) return; // clip if out of panel
+
+    /* body */
+    ductSvg.appendChild(mkEl('rect',{x,y,width:w,height:h,rx:2,fill:'#111f30',stroke:'#1e3a55','stroke-width':1.5}));
+
+    /* internal ribs */
+    for(let rx2=x+14;rx2<x+w-14;rx2+=18){
+      ductSvg.appendChild(mkEl('rect',{x:rx2,y:y+h-6,width:10,height:4,rx:1,fill:'none',stroke:'rgba(0,0,0,.5)','stroke-width':.6}));
+    }
+
+    /* side walls */
+    ductSvg.appendChild(mkEl('rect',{x,y,width:3,height:h,fill:'#1a3050',rx:1}));
+    ductSvg.appendChild(mkEl('rect',{x:x+w-3,y,width:3,height:h,fill:'#1a3050',rx:1}));
+
+    if(!ductOpen){
+      const lid=mkEl('rect',{x,y,width:w,height:7,rx:1,fill:'#2e4d6e',stroke:'#243d58','stroke-width':.8});
+      ductSvg.appendChild(lid);
+      ductSvg.appendChild(mkEl('line',{x1:x+2,y1:y+1.5,x2:x+w-2,y2:y+1.5,stroke:'rgba(255,255,255,.14)','stroke-width':.9}));
+      for(let tx=x+10;tx<x+w-10;tx+=14){
+        ductSvg.appendChild(mkEl('line',{x1:tx,y1:y+1,x2:tx,y2:y+6,stroke:'rgba(0,0,0,.4)','stroke-width':.8}));
+      }
+      const lbl=mkEl('text',{x:x+5,y:y+h-4,fill:'rgba(255,255,255,.18)',style:'font-size:7.5px;font-family:monospace'});
+      lbl.textContent=d.label;
+      ductSvg.appendChild(lbl);
+    } else {
+      ductSvg.appendChild(mkEl('rect',{x:x-2,y:y-2,width:5,height:h+4,rx:1,fill:'#1e3a55',stroke:'#2e5070','stroke-width':.8}));
+      ductSvg.appendChild(mkEl('rect',{x:x+w-3,y:y-2,width:5,height:h+4,rx:1,fill:'#1e3a55',stroke:'#2e5070','stroke-width':.8}));
+      ductSvg.appendChild(mkEl('rect',{x,y:y-10,width:w,height:8,rx:1,fill:'#1e3a55',stroke:'#3a6080','stroke-width':.9}));
+      ductSvg.appendChild(mkEl('line',{x1:x+2,y1:y-9,x2:x+w-2,y2:y-9,stroke:'rgba(255,255,255,.18)','stroke-width':.8}));
+      const lbl=mkEl('text',{x:x+6,y:y+h-5,fill:'rgba(255,200,80,.5)',style:'font-size:7.5px;font-family:monospace;font-weight:700'});
+      lbl.textContent='▽ '+d.label;
+      ductSvg.appendChild(lbl);
+      ductSvg.appendChild(mkEl('rect',{x,y,width:w,height:h,rx:2,fill:'rgba(0,50,100,.18)',stroke:'rgba(94,201,232,.25)','stroke-width':.8,'stroke-dasharray':'5 4'}));
+    }
+  });
+
+  /* === DIN RAILS drawn in SVG layer (on top of ducts, below wire layer) === */
+  /* We draw the rail TS-35 cross-section profile in SVG */
+  dinRails.forEach((r,i)=>{
+    const ry = PR.T + r.y;
+    const rx = PR.L + 14;
+    const rw = r.length > 0 ? r.length : PR.W - 28;
+    if(ry > PR.B || ry < PR.T) return;
+
+    // Rail body – silver aluminium extrusion
+    const g = mkEl('g',{});
+    // Main body
+    g.appendChild(mkEl('rect',{x:rx,y:ry,width:rw,height:DIN_H,rx:1,fill:'url(#din-grad)',stroke:'#607d96','stroke-width':1}));
+    // Centre channel (T-slot)
+    g.appendChild(mkEl('rect',{x:rx+4,y:ry+2,width:rw-8,height:5,rx:1,fill:'#3a5570',stroke:'#2a4060','stroke-width':.6}));
+    // Top flange highlight
+    g.appendChild(mkEl('line',{x1:rx+2,y1:ry+1,x2:rx+rw-2,y2:ry+1,stroke:'rgba(255,255,255,.35)','stroke-width':.8}));
+    // Rail number label
+    const rlbl=mkEl('text',{x:rx+rw-4,y:ry+DIN_H-2,'text-anchor':'end',fill:'rgba(255,255,255,.28)',style:'font-size:6.5px;font-family:monospace;'});
+    rlbl.textContent=r.label+(r.length>0?' ('+r.length+'px)':'');
+    g.appendChild(rlbl);
+    // Mounting slots every 25px
+    for(let sx=rx+10;sx<rx+rw-10;sx+=25){
+      g.appendChild(mkEl('ellipse',{cx:sx,cy:ry+DIN_H/2,rx:2,ry:1.5,fill:'#2a3e55',stroke:'#1a2e45','stroke-width':.5}));
+    }
+    ductSvg.appendChild(g);
+  });
+
+  /* === VERTICAL DUCTS (left and right margins) === */
+  const vDucts=[
+    {x:PR.L+12, lbl:'VD-L'},
+    {x:PR.R-12-DUCT_W, lbl:'VD-R'},
+  ];
+  vDucts.forEach(vd=>{
+    const x=vd.x,y=PR.T+12,h=PR.H-24,w=DUCT_W;
+    ductSvg.appendChild(mkEl('rect',{x,y,width:w,height:h,rx:2,fill:'#111f30',stroke:'#1e3a55','stroke-width':1.2}));
+    for(let ry=y+12;ry<y+h-12;ry+=18){
+      ductSvg.appendChild(mkEl('rect',{x:x+w-6,y:ry,width:4,height:10,rx:1,fill:'none',stroke:'rgba(0,0,0,.45)','stroke-width':.6}));
+    }
+    if(!ductOpen){
+      ductSvg.appendChild(mkEl('rect',{x,y,width:7,height:h,rx:1,fill:'#2e4d6e',stroke:'#243d58','stroke-width':.8}));
+      ductSvg.appendChild(mkEl('line',{x1:x+1.5,y1:y+2,x2:x+1.5,y2:y+h-2,stroke:'rgba(255,255,255,.13)','stroke-width':.8}));
+    } else {
+      ductSvg.appendChild(mkEl('rect',{x:x-9,y,width:8,height:h,rx:1,fill:'#1e3a55',stroke:'#3a6080','stroke-width':.8,'stroke-dasharray':''}));
+      ductSvg.appendChild(mkEl('rect',{x,y,width:w,height:h,rx:2,fill:'rgba(0,50,100,.18)',stroke:'rgba(94,201,232,.22)','stroke-width':.8,'stroke-dasharray':'5 4'}));
+    }
+  });
+
+  /* Add SVG defs for DIN rail gradient if not present */
+  if(!ductSvg.querySelector('defs')){
+    const defs=mkEl('defs');
+    const grad=mkEl('linearGradient',{id:'din-grad',x1:'0',y1:'0',x2:'0',y2:'1'});
+    [[0,'#8aafc8'],[0.3,'#607d96'],[0.7,'#7a9eb8'],[1,'#506070']].forEach(([off,col])=>{
+      const s=mkEl('stop',{}); s.setAttribute('offset',off); s.setAttribute('stop-color',col); grad.appendChild(s);
+    });
+    defs.appendChild(grad); ductSvg.insertBefore(defs,ductSvg.firstChild);
+  }
+}
+
+/* ========================================================================
+   WIRE ROUTING  – real panel trunking style
+   Path: stub from terminal → nearest horizontal duct (runs inside duct) →
+         vertical duct on left margin (for cross-row routing) → out to target.
+   When lid CLOSED: duct segments invisible (covered). Stubs always visible.
+   When lid OPEN:   everything visible with offset stacking.
+   ====================================================================== */
+
+let wSlot={};   // wire-id → {h,v} slot indices for independent H/V duct lanes
+
+function assignHSlot(wid){
+  if(!wSlot[wid]) wSlot[wid]={};
+  if(wSlot[wid].h===undefined) wSlot[wid].h = Object.keys(wSlot).length % 9;
+  return wSlot[wid].h;
+}
+function assignVSlot(wid){
+  if(!wSlot[wid]) wSlot[wid]={};
+  if(wSlot[wid].v===undefined) wSlot[wid].v = Object.keys(wSlot).length % 9;
+  return wSlot[wid].v;
+}
+
+function ductCenterY(py){
+  const PR=getPanelRect();
+  const H_DUCTS=getHDucts();
+  let best=H_DUCTS[0],bestD=1e9;
+  H_DUCTS.forEach(d=>{
+    const dy=Math.abs((PR.T+d.y+DUCT_H/2)-py);
+    if(dy<bestD){bestD=dy;best=d;}
+  });
+  return PR.T+(best?best.y:80)+DUCT_H/2;
+}
+
+function leftDuctCenterX(){
+  const PR=getPanelRect();
+  return PR.L+12+DUCT_W/2;
+}
+
+/* -----------------------------------------------------------------------
+   buildRoute  –  real orthogonal panel wiring with non-overlapping offsets
+   Every wire:
+     1. Exits terminal vertically (short stub) toward nearest horizontal duct
+     2. Runs horizontally inside the horizontal duct (H-offset lanes)
+     3. For cross-row: turns into left vertical duct (V-offset lane), travels
+        vertically to target row, then exits horizontally to target
+     4. Short vertical stub from duct to target terminal
+   H-lanes and V-lanes each have independent slot offsets so crossing
+   horizontal and vertical wires in the duct never overlap each other.
+----------------------------------------------------------------------- */
+function buildRoute(x1,y1,x2,y2,wid){
+  const hSlot = assignHSlot(wid);
+  const vSlot = assignVSlot(wid);
+  // Duct-internal offsets only — stubs are NOT offset so they don't overlap
+  const hOff = hSlot * 2.6 - 11;   // spread across 22px band inside H-duct
+  const vOff = vSlot * 2.6 - 11;   // spread across 22px band inside V-duct
+
+  const PR  = getPanelRect();
+  const pcx = PR.L + PR.W / 2;     // panel horizontal centre
+  const vx  = leftDuctCenterX() + vOff;
+
+  // ── Duct spine Y values (offset applies only INSIDE duct) ─────────────
+  const dy1 = ductCenterY(y1) + hOff;  // duct lane Y for terminal 1
+  const dy2 = ductCenterY(y2) + hOff;  // duct lane Y for terminal 2
+
+  // ── Horizontal exit: 16px left or right from terminal ─────────────────
+  // Direction: components left of centre exit LEFT (toward left duct margin)
+  //            components right of centre exit RIGHT (toward right duct margin)
+  // This ensures the short horizontal stub always goes AWAY from the duct
+  // and never crosses over another terminal on the same component face.
+  const HEXIT = 16;  // px horizontal departure
+  const ex1 = (x1 <= pcx) ? (x1 - HEXIT) : (x1 + HEXIT);
+  const ex2 = (x2 <= pcx) ? (x2 - HEXIT) : (x2 + HEXIT);
+
+  // ── Stub 1: terminal → horizontal exit → vertical to duct ────────────
+  // M x1,y1  L ex1,y1  L ex1,dy1
+  const stub1 = `M${x1},${y1} L${ex1},${y1} L${ex1},${dy1}`;
+
+  // ── Stub 2: duct → vertical rise → horizontal back to terminal ────────
+  // M ex2,dy2  L ex2,y2  L x2,y2
+  const stub2 = `M${ex2},${dy2} L${ex2},${y2} L${x2},${y2}`;
+
+  const sameRow = Math.abs(dy1 - dy2) < 4;
+
+  if(sameRow){
+    // Same duct row: straight horizontal run inside duct
+    return {
+      stub1,
+      duct:  `M${ex1},${dy1} L${ex2},${dy1}`,
+      stub2,
+    };
+  }
+
+  // Cross-row: route via left vertical duct
+  // H segment 1 → V duct → H segment 2
+  return {
+    stub1,
+    duct:  `M${ex1},${dy1} L${vx},${dy1} L${vx},${dy2} L${ex2},${dy2}`,
+    stub2,
+  };
+}
+
+function redrawWires(){
+  wireSvg.innerHTML='';
+  // Re-init SVG defs after clearing
+  const defs=mkEl('defs');
+  const filter=mkEl('filter',{id:'glow',x:'-30%',y:'-30%',width:'160%',height:'160%'});
+  const blur=mkEl('feGaussianBlur',{stdDeviation:'2',result:'blur'});
+  const merge=mkEl('feMerge');
+  merge.appendChild(mkEl('feMergeNode',{in:'blur'}));
+  merge.appendChild(mkEl('feMergeNode',{in:'SourceGraphic'}));
+  filter.appendChild(blur);filter.appendChild(merge);
+  defs.appendChild(filter);
+  wireSvg.appendChild(defs);
+
+  wires.forEach(w=>{
+    const fp=termPos(w.from.cid,w.from.tid);
+    const tp=termPos(w.to.cid,w.to.tid);
+    if(!fp||!tp)return;
+
+    const fromNet=nodeNet[w.from.cid]&&nodeNet[w.from.cid][w.from.tid];
+    const live=simRun&&fromNet&&nets[fromNet]&&nets[fromNet].V>0;
+    const fromNetObj=fromNet&&nets[fromNet];
+    const isFaultWire=simRun&&fromNetObj&&(fromNetObj.isShort||fromNetObj.isEarthFault);
+    const isSelected = (delWireMode && hoveredWire===w.id);
+    const col = isFaultWire?'#ff2200' : isSelected?'#ff6600' : live?'#00ffaa' : w.color;
+    const strokeW = isSelected ? 3.5 : (live ? 2.5 : 2);
+
+    const R=buildRoute(fp.x,fp.y,tp.x,tp.y,w.id);
+
+    /* stubs – always visible */
+    [R.stub1,R.stub2].forEach(d=>{
+      const el=mkEl('path',{d,fill:'none',stroke:col,'stroke-width':strokeW,opacity:live?1:.88});
+      if(live)el.setAttribute('filter','url(#glow)');
+      if(isSelected){el.setAttribute('stroke-dasharray','6 3');el.setAttribute('opacity','1');}
+      wireSvg.appendChild(el);
+    });
+
+    /* duct segment – hidden when lid closed */
+    const dEl=mkEl('path',{d:R.duct,fill:'none',stroke:col,'stroke-width':strokeW,opacity:ductOpen?(live?1:.85):0});
+    if(live&&ductOpen)dEl.setAttribute('filter','url(#glow)');
+    if(isSelected&&ductOpen){dEl.setAttribute('stroke-dasharray','6 3');dEl.setAttribute('opacity','1');}
+    wireSvg.appendChild(dEl);
+
+    /* invisible fat hit zone – drag-to-delete OR delete-wire-mode click */
+    const hitPath = R.stub1+' '+R.duct+' '+R.stub2;
+    const hit=mkEl('path',{d:hitPath,fill:'none',stroke:'transparent','stroke-width':'14',cursor: delWireMode ? 'pointer' : 'default'});
+
+    // Drag-to-delete: mousedown + small move = delete
+    let dragOriginX=null, dragOriginY=null, dragging=false;
+    hit.addEventListener('mousedown', e=>{
+      if(wireMode) return;
+      if(delWireMode){
+        e.stopPropagation();
+        e.preventDefault();
+        deleteWire(w.id);
+        return;
+      }
+      // Drag-to-delete: track drag distance (don't block comp clicks yet)
+      dragOriginX=e.clientX; dragOriginY=e.clientY; dragging=false;
+      const onMove=ev=>{
+        const dx=ev.clientX-dragOriginX, dy=ev.clientY-dragOriginY;
+        if(Math.sqrt(dx*dx+dy*dy)>9){ dragging=true; hoveredWire=w.id; redrawWires(); }
+      };
+      const onUp=ev=>{
+        document.removeEventListener('mousemove',onMove);
+        document.removeEventListener('mouseup',onUp);
+        if(dragging){ ev.stopPropagation(); deleteWire(w.id); }
+        dragOriginX=null; dragOriginY=null; dragging=false; hoveredWire=null;
+      };
+      document.addEventListener('mousemove',onMove);
+      document.addEventListener('mouseup',onUp);
+    });
+    hit.addEventListener('mouseenter',()=>{ if(delWireMode){hoveredWire=w.id;redrawWires();} });
+    hit.addEventListener('mouseleave',()=>{ if(delWireMode&&hoveredWire===w.id){hoveredWire=null;redrawWires();} });
+
+    wireSvg.appendChild(hit);
+  });
+
+  updateTermVis();
+}
+
+function deleteWire(wid){
+  wires=wires.filter(x=>x.id!==wid);
+  delete wSlot[wid];
+  hoveredWire=null;
+  // Rebuild nets so deleted wire has no residual voltage
+  if(simRun){
+    buildNets();
+    resetNets();
+    injectSources();
+    propagateAll();
+  } else {
+    // Clear nodeNet entries for all components to prevent ghost state
+    Object.keys(nodeNet).forEach(k=>delete nodeNet[k]);
+  }
+  redrawWires();drawDucts();updateStats();
+  if(simRun){updateInspector();updateNetStats();}
+}
+
+function updateTermVis(){
+  document.querySelectorAll('.term').forEach(el=>{
+    const cid=el.dataset.c,tid=el.dataset.t;
+    const netId=nodeNet[cid]&&nodeNet[cid][tid];
+    const netObj=netId&&nets[netId];
+    const isLive=simRun&&netObj&&netObj.V>0;
+    const isFault=netObj&&(netObj.isShort||netObj.isEarthFault);
+    el.classList.toggle('live', isLive&&!isFault);
+    el.classList.toggle('fault-flash', !!(simRun&&isFault));
+    if(isFault&&simRun) el.style.background='#ff2200';
+    else el.style.background='';
+  });
+}
+
+/* ========================================================================
+   COMPONENT SPAWN
+   ====================================================================== */
+function spawnComp(type,x,y){
+  const id='c'+(++idCnt);
+  const d=DEFS[type];if(!d)return;
+  const comp={id,type,x,y,state:JSON.parse(JSON.stringify(d.defState))};
+  comps[id]=comp;tState[id]={};
+
+  const el=document.createElement('div');
+  el.className='comp';el.id='comp-'+id;
+  el.style.cssText=`left:${x}px;top:${y}px;width:${d.w}px;height:${d.h}px`;
+
+  const body=document.createElement('div');
+  body.className='comp-body';
+  body.style.cssText=`width:${d.w}px;height:${d.h}px`;
+  body.innerHTML=d.draw(d.w,d.h,comp.state);
+
+  if(d.interactive){
+    body.style.cursor='pointer';
+    body.addEventListener('click',e=>{
+      if(wireMode)return;e.stopPropagation();
+      d.onInt(comp,engine);
+      if(simRun)simStep();
+      updateInspector();
+    });
+  }
+
+  const idLbl=document.createElement('div');
+  idLbl.className='comp-id';idLbl.textContent=id;
+
+  d.terms.forEach(t=>{
+    const tel=document.createElement('div');
+    tel.className='term';
+    tel.style.cssText=`left:${t.x-5}px;top:${t.y-5}px`;
+    tel.dataset.c=id;tel.dataset.t=t.id;
+    tel.addEventListener('mouseenter',()=>{
+      const isLive=simRun&&engine.get(id,t.id);
+      const vStr=simRun?` ${engine.getV(id,t.id).toFixed(0)}V`:'';
+      tt.style.display='block';
+      tt.textContent=`${t.id}: ${t.lbl}${isLive?' ● '+vStr:' ○ Off'}`;
+    });
+    tel.addEventListener('mousemove',e=>{tt.style.left=(e.clientX+14)+'px';tt.style.top=(e.clientY-24)+'px';});
+    tel.addEventListener('mouseleave',()=>{tt.style.display='none';});
+    tel.addEventListener('click',e=>{e.stopPropagation();if(!wireMode)return;handleTermClick(id,t.id,tel);});
+    el.appendChild(tel);
+  });
+
+  el.appendChild(body);el.appendChild(idLbl);
+  canvas.appendChild(el);
+  makeDraggable(el,comp);
+
+  // Auto-snap to nearest rail immediately on drop
+  {
+    const d2=DEFS[type];
+    const snap=findSnapRail(comp.x,comp.y,d2.w,d2.h);
+    if(snap){
+      const panel=document.getElementById('panel');
+      const pr=panel.getBoundingClientRect();
+      const wr=WS.getBoundingClientRect();
+      comp.y=(pr.top-wr.top)+snap.snapY;
+      el.style.top=comp.y+'px';
+    }
+  }
+
+  hint.style.display='none';
+  el.addEventListener('click',e=>{if(wireMode)return;selComp=id;highlightSel();updateInspector();});
+  updateStats();
+  return id;
+}
+
+/* ========================================================================
+   DIN RAIL SNAP HELPERS
+   ====================================================================== */
+function getSnapLbl(){ return document.getElementById('din-snap-lbl'); }
+
+/* Returns {railIdx, snapY} if the comp centre is within SNAP_R of a rail, else null */
+function findSnapRail(compX, compY, compW, compH){
+  const panel = document.getElementById('panel');
+  const panelRect = panel.getBoundingClientRect();
+  const WS_rect = WS.getBoundingClientRect();
+  // compX/Y are relative to #ws (the WS element)
+  // panel top is panelRect.top - WS_rect.top (in WS coords)
+  const panelTop = panelRect.top - WS_rect.top;
+
+  // component centre Y in panel-local coords
+  const compCY = (compY + compH/2) - panelTop;
+
+  let best = null, bestD = SNAP_R;
+  dinRails.forEach((r, i)=>{
+    // rail centre Y in panel-local coords
+    const railCY = r.y + DIN_H/2;
+    const d = Math.abs(compCY - railCY);
+    if(d < bestD){ bestD = d; best = {railIdx:i, snapY: r.y - compH/2 + DIN_H/2}; }
+  });
+  return best;
+}
+
+/* Snapped X: align component to left edge of panel with 14px margin,
+   clamped so component stays within rail length */
+function getSnapX(railIdx, compW){
+  const panel = document.getElementById('panel');
+  const panelRect = panel.getBoundingClientRect();
+  const WS_rect = WS.getBoundingClientRect();
+  const panelLeft = panelRect.left - WS_rect.left;
+  const r = dinRails[railIdx];
+  const railW = r.length > 0 ? r.length : (panelRect.width - 28);
+  // don't snap X — let user place horizontally freely along rail
+  return null; // return null = keep user's current X, only snap Y
+}
+
+function makeDraggable(el, comp){
+  let sx,sy,sl,st, snapGhost=null;
+  const snapLbl = getSnapLbl();
+
+  // Create persistent ghost element for this component
+  function getOrCreateGhost(){
+    if(!snapGhost){
+      snapGhost = document.createElement('div');
+      snapGhost.className = 'din-snap-ghost';
+      snapGhost.style.display='none';
+      document.getElementById('panel').appendChild(snapGhost);
+    }
+    return snapGhost;
+  }
+
+  el.addEventListener('mousedown',e=>{
+    if(wireMode||delWireMode) return;
+    if(e.target.classList.contains('term')) return;
+    if(e.target.closest('.comp-body') && DEFS[comp.type].interactive) return;
+    e.preventDefault();
+    sx=e.clientX; sy=e.clientY; sl=comp.x; st=comp.y;
+    const d = DEFS[comp.type];
+
+    const ghost = getOrCreateGhost();
+
+    const onM=ev=>{
+      // Raw position
+      let nx = sl + ev.clientX - sx;
+      let ny = st + ev.clientY - sy;
+
+      // Check for DIN rail snap
+      const snap = findSnapRail(nx, ny, d.w, d.h);
+      if(snap){
+        // Compute snapped Y in WS coordinates
+        const panel = document.getElementById('panel');
+        const panelRect = panel.getBoundingClientRect();
+        const WS_rect = WS.getBoundingClientRect();
+        const panelTop = panelRect.top - WS_rect.top;
+        const panelLeft = panelRect.left - WS_rect.left;
+        const snappedY = panelTop + snap.snapY;
+        const r = dinRails[snap.railIdx];
+
+        // Show ghost at snapped position
+        ghost.style.display='block';
+        ghost.style.left = (nx - panelLeft) + 'px';
+        ghost.style.top  = snap.snapY + 'px';
+        ghost.style.width  = d.w + 'px';
+        ghost.style.height = d.h + 'px';
+
+        // Move component to snapped position
+        comp.x = nx;
+        comp.y = snappedY;
+        el.style.left = comp.x + 'px';
+        el.style.top  = comp.y + 'px';
+        el.classList.add('snapping');
+
+        // Show snap label
+        snapLbl.style.display='block';
+        snapLbl.style.left = (ev.clientX + 16) + 'px';
+        snapLbl.style.top  = (ev.clientY - 28) + 'px';
+        snapLbl.textContent = `⊕ Snapped to ${r.label}`;
+      } else {
+        // Free movement
+        comp.x = nx; comp.y = ny;
+        el.style.left = comp.x + 'px';
+        el.style.top  = comp.y + 'px';
+        el.classList.remove('snapping');
+        ghost.style.display='none';
+        snapLbl.style.display='none';
+      }
+      redrawWires(); drawDucts();
+    };
+
+    const onU=()=>{
+      document.removeEventListener('mousemove',onM);
+      document.removeEventListener('mouseup',onU);
+      el.classList.remove('snapping');
+      if(snapGhost){ snapGhost.style.display='none'; }
+      snapLbl.style.display='none';
+      redrawWires(); drawDucts();
+    };
+    document.addEventListener('mousemove',onM);
+    document.addEventListener('mouseup',onU);
+  });
+}
+
+function highlightSel(){
+  document.querySelectorAll('.comp').forEach(c=>c.classList.remove('sel'));
+  if(selComp){const el=document.getElementById('comp-'+selComp);if(el)el.classList.add('sel');}
+}
+
+function termPos(cid,tid){
+  const c=comps[cid];const d=DEFS[c.type];
+  const t=d.terms.find(t=>t.id===tid);if(!t)return null;
+  return{x:c.x+t.x,y:c.y+t.y};
+}
+
+/* ========================================================================
+   WIRE CLICKS
+   ====================================================================== */
+function handleTermClick(cid,tid,el){
+  if(!wStart){wStart={cid,tid,el};el.classList.add('active');}
+  else{
+    if(wStart.cid===cid&&wStart.tid===tid){wStart.el.classList.remove('active');wStart=null;clearPrev();return;}
+    const dup=wires.find(w=>(w.from.cid===wStart.cid&&w.from.tid===wStart.tid&&w.to.cid===cid&&w.to.tid===tid)||(w.to.cid===wStart.cid&&w.to.tid===wStart.tid&&w.from.cid===cid&&w.from.tid===tid));
+    if(!dup){const wid='w'+(++idCnt);wires.push({id:wid,from:{cid:wStart.cid,tid:wStart.tid},to:{cid,tid},color:wColor});updateStats();}
+    wStart.el.classList.remove('active');wStart=null;clearPrev();
+    redrawWires();drawDucts();
+  }
+}
+
+function clearPrev(){if(wPrev){wPrev.remove();wPrev=null;}}
+
+WS.addEventListener('mousemove',e=>{
+  if(!wireMode||!wStart)return;
+  const r=WS.getBoundingClientRect();
+  const mx=e.clientX-r.left,my=e.clientY-r.top;
+  const fp=termPos(wStart.cid,wStart.tid);
+  clearPrev();
+  // Preview uses same orthogonal routing style: H exit → V → H to cursor
+  const PR2=getPanelRect();
+  const pcx2=PR2.L+PR2.W/2;
+  const HEXIT2=16;
+  const epx=(fp.x<=pcx2)?(fp.x-HEXIT2):(fp.x+HEXIT2);
+  const midy=(fp.y+my)/2;
+  const previewD=`M${fp.x},${fp.y} L${epx},${fp.y} L${epx},${midy} L${mx},${midy} L${mx},${my}`;
+  wPrev=mkEl('path',{d:previewD,fill:'none',stroke:'rgba(255,200,80,.4)','stroke-width':'1.5','stroke-dasharray':'6 4'});
+  wireSvg.appendChild(wPrev);
+});
+
+/* ========================================================================
+   SIMULATION  ─ real electrical engine
+   ====================================================================== */
+
+function simStep(){
+  // Spec-compliant loop: inputs→voltage→current→faults→protection→contactors→motor→outputs
+  buildNets();
+
+  // Pass 1: inject + propagate (gets initial voltages across all nets)
+  resetNets();
+  injectSources();
+  propagateAll();
+
+  // Pass 2: evaluate coil voltages → pick up / drop contactors & relays
+  const faults=[];
+  runContactorLogic(faults);
+  runRelayLogic();
+
+  // Pass 3: re-propagate so self-holding aux NO contacts stabilise
+  resetNets();
+  injectSources();
+  propagateAll();
+  runContactorLogic(faults);
+  runRelayLogic();
+  resetNets();
+  injectSources();
+  propagateAll();
+
+  // Pass 4: currents + fault detection + protection
+  calcCurrents();
+  const newFaults=detectFaults();
+  newFaults.forEach(f=>faults.push(f));
+  runProtection(faults);
+
+  // Pass 5: output devices
+  runLightLogic();
+  runMotorLogic();
+
+  // Deduplicate faults (same message can occur every tick)
+  const seen=new Set();
+  const uniqueFaults=faults.filter(f=>{
+    if(seen.has(f.msg)) return false;
+    seen.add(f.msg); return true;
+  });
+  if(uniqueFaults.length) addFaultLog(uniqueFaults);
+
+  redrawWires();
+  drawDucts();
+  updateInspector();
+  updateNetStats();
+}
+
+/* ========================================================================
+   INSPECTOR  ─ shows real V / I values
+   ====================================================================== */
+function updateInspector(){
+  if(!selComp||!comps[selComp]){
+    insp.innerHTML='<div style="color:var(--tx2);font-size:11px;line-height:1.9;font-family:var(--font-mono)">Select a component<br>to inspect state.</div>';
+    return;
+  }
+  const c=comps[selComp]; const d=DEFS[c.type];
+  let h='';
+
+  // header
+  h+=`<div class="pr"><div class="pl">ID</div><div class="pv">${c.id}</div></div>`;
+  h+=`<div class="pr"><div class="pl">Type</div><div class="pv">${c.type}</div></div>`;
+
+  // state
+  const sk=Object.keys(c.state);
+  if(sk.length){
+    h+='<div class="pr"><div class="pl">State</div>';
+    sk.forEach(k=>{
+      if(k==='angle') return;
+      const v=c.state[k];
+      const fault = (k==='tripped_fault'&&v) ? ' style="color:#e74c3c"' : '';
+      h+=`<div class="pv ${v&&v!=='STOP'?'on':'off'}"${fault}>${k}: ${String(v)}</div>`;
+    });
+    h+='</div>';
+  }
+
+  // terminals: show V and I
+  h+='<div style="margin-top:8px;font-size:8.5px;color:var(--tx2);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Terminals  (V / A)</div>';
+  d.terms.forEach(t=>{
+    const net = engine.netOf(c.id, t.id);
+    const V   = net ? net.V.toFixed(0) : '0';
+    const I   = net ? net.I.toFixed(2) : '0.00';
+    const live= net && net.V > 0 && simRun;
+    const fault= net && (net.isShort||net.isEarthFault);
+    const col = fault ? '#ff4422' : live ? '#00ffaa' : 'var(--tx2)';
+    const faultMark = fault ? (net.isShort ? ' ⚡SC' : ' ⚠EF') : '';
+    h+=`<div class="trow">
+      <span class="tn">${t.id}</span>
+      <span class="tv" style="color:${col}">${simRun ? V+'V '+I+'A'+faultMark : '─'}</span>
+    </div>`;
+  });
+
+  // motor widget — NHP handbook physics display
+  if(c.type==='motor_3ph'){
+    const run=c.state.running, dir=c.state.dir||'STOP';
+    const isCW=run&&dir==='CW', isCCW=run&&dir==='CCW';
+    const mp=motorParams[c.id]||{};
+    const fla=(mp.fla||RATED.motor_3ph).toFixed(1);
+    const rpm=run?(mp.rpm||c.state.rpm||1440):0;
+    const syncRpm=mp.syncRpm||1500;
+    const slip=run?((syncRpm-rpm)/syncRpm*100).toFixed(1):'—';
+    const kW=mp.kW||4;
+    const pf=(mp.pf||0.85).toFixed(2);
+    const eta=(mp.eta||0.85).toFixed(2);
+    // Locked rotor torque (NHP §5.2: 1.5–3 × FLT). FLT = P/ω, ω=2π×Nr/60
+    const flTNm=run?(kW*1000/(2*Math.PI*(rpm/60))).toFixed(0):'—';
+    const lrtNm=run?(kW*1000/(2*Math.PI*(rpm/60))*2.2).toFixed(0):'—'; // 2.2× typical
+    const inrushLeft=motorInrush[c.id]||0;
+    const inrushCfg=INRUSH[mp.method||'dol']||INRUSH.dol;
+    const isInrush=inrushLeft>0;
+    const curI=run?(isInrush?(parseFloat(fla)*inrushCfg.mult).toFixed(1):(parseFloat(fla)*0.97).toFixed(1)):'0';
+    h+=`<div class="mbox">
+      <div class="mbt">NHP Motor Physics</div>
+      <div class="mring ${isCW?'cw':isCCW?'ccw':''}">
+        <div class="marr"></div><div class="mc">M</div>
+      </div>
+      <div class="mdl ${isCW?'cw':isCCW?'ccw':''}">${isCW?'↻ CLOCKWISE':isCCW?'↺ COUNTER-CW':'■ STOPPED'}</div>
+      <div style="width:100%;background:var(--bg3);border:1px solid var(--bd1);border-radius:4px;padding:5px 7px;font-size:9px;font-family:var(--font-mono);line-height:1.8">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Rating</span><span style="color:var(--cyan)">${kW}kW / 400V 3Φ</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">FLA (IEC)</span><span style="color:${run?'#00ffaa':'var(--tx2)'}">${fla} A</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">I now</span><span style="color:${isInrush?'#e07b3a':run?'#00ffaa':'var(--tx2)'}">${curI} A${isInrush?' ⚡inrush':''}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Ns (sync)</span><span style="color:var(--tx1)">${syncRpm} rpm</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Nr (rotor)</span><span style="color:${run?'var(--cyan)':'var(--tx2)'}">${rpm} rpm</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Slip</span><span style="color:${run?'var(--yellow)':'var(--tx2)'}">${slip}%</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">FL Torque</span><span style="color:var(--tx1)">${flTNm} Nm</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">LR Torque</span><span style="color:var(--orange)">${lrtNm} Nm</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">η / PF</span><span style="color:var(--tx1)">${eta} / ${pf}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Start method</span><span style="color:#a855f7">${(mp.method||'DOL').toUpperCase()}</span></div>
+      </div>
+    </div>`;
+  }
+
+  // star-delta status widget
+  if(c.type==='star_delta'){
+    const ph=c.state.phase||'off';
+    const pct=c.state.pct||0;
+    const col=ph==='star'?'#5ec9e8':ph==='delta'?'#2ecc71':'#2a4a5a';
+    h+=`<div class="mbox">
+      <div class="mbt">NHP §6.1 Star-Delta</div>
+      <div style="width:100%;font-size:9px;font-family:var(--font-mono);line-height:1.8;background:var(--bg3);border:1px solid var(--bd1);border-radius:4px;padding:5px 7px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Phase</span><span style="color:${col};font-weight:700">${ph==='star'?'★ STAR (Y)':ph==='delta'?'Δ DELTA':'■ OFF'}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Speed</span><span style="color:var(--cyan)">${pct}%</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">I_start (Y)</span><span style="color:#5ec9e8">I_DOL ÷ 3</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">T_start (Y)</span><span style="color:#5ec9e8">T_DOL ÷ 3</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Transition</span><span style="color:var(--yellow)">@ 80% speed</span></div>
+      </div>
+    </div>`;
+  }
+
+  // VFD status widget
+  if(c.type==='vfd'){
+    const hz=c.state.hz||0;
+    const pct=Math.round(hz/50*100);
+    const active=c.state.active;
+    h+=`<div class="mbox">
+      <div class="mbt">NHP §9 VFD — V/Hz</div>
+      <div style="width:100%;font-size:9px;font-family:var(--font-mono);line-height:1.8;background:var(--bg3);border:1px solid var(--bd1);border-radius:4px;padding:5px 7px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Frequency</span><span style="color:${active?'#2ecc71':'var(--tx2)'};font-weight:700">${hz.toFixed(1)} Hz</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Speed</span><span style="color:var(--cyan)">${pct}%</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">I_start</span><span style="color:#2ecc71">≈ FLA (low inrush)</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Control</span><span style="color:var(--yellow)">V/Hz (Sensorless)</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Benefit</span><span style="color:#a855f7">Energy saving</span></div>
+      </div>
+    </div>`;
+  }
+
+  // Soft Starter widget
+  if(c.type==='soft_starter'){
+    const ramp=c.state.ramp||0;
+    const active=c.state.active;
+    h+=`<div class="mbox">
+      <div class="mbt">NHP §3.4 Soft Starter</div>
+      <div style="width:100%;font-size:9px;font-family:var(--font-mono);line-height:1.8;background:var(--bg3);border:1px solid var(--bd1);border-radius:4px;padding:5px 7px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Torque ramp</span><span style="color:${active?'#a855f7':'var(--tx2)'};font-weight:700">${ramp.toFixed(0)}%</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">I_start</span><span style="color:#c084fc">1.5–2 × FLA</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Ramp time</span><span style="color:var(--yellow)">0.5–10 s adj.</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tx2)">Harmonics</span><span style="color:#2ecc71">None</span></div>
+      </div>
+    </div>`;
+  }
+
+  // Motor config UI — set kW, poles, starting method
+  if(c.type==='motor_3ph'){
+    const mp=motorParams[c.id]||{kW:4,poles:4,method:'dol'};
+    h+=`<div style="margin-top:8px;background:var(--bg2);border:1px solid var(--bd1);border-radius:5px;padding:7px 9px">
+      <div style="font-size:8.5px;color:var(--tx2);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">⚙ Motor Config (NHP §3.2)</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+        <span style="font-size:9px;color:var(--tx1);font-family:var(--font-mono);width:60px">kW rating</span>
+        <select id="mcfg-kw" style="flex:1;background:var(--bg3);border:1px solid var(--bd1);border-radius:3px;color:var(--tx0);font-size:9.5px;font-family:var(--font-mono);padding:2px 4px">
+          ${[0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75].map(kw=>`<option value="${kw}" ${mp.kW==kw?'selected':''}>${kw}kW</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+        <span style="font-size:9px;color:var(--tx1);font-family:var(--font-mono);width:60px">Poles</span>
+        <select id="mcfg-poles" style="flex:1;background:var(--bg3);border:1px solid var(--bd1);border-radius:3px;color:var(--tx0);font-size:9.5px;font-family:var(--font-mono);padding:2px 4px">
+          <option value="2" ${mp.poles==2?'selected':''}>2p — Ns=3000rpm</option>
+          <option value="4" ${mp.poles==4?'selected':''}>4p — Ns=1500rpm</option>
+          <option value="6" ${mp.poles==6?'selected':''}>6p — Ns=1000rpm</option>
+          <option value="8" ${mp.poles==8?'selected':''}>8p — Ns=750rpm</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+        <span style="font-size:9px;color:var(--tx1);font-family:var(--font-mono);width:60px">Start type</span>
+        <select id="mcfg-method" style="flex:1;background:var(--bg3);border:1px solid var(--bd1);border-radius:3px;color:var(--tx0);font-size:9.5px;font-family:var(--font-mono);padding:2px 4px">
+          <option value="dol" ${mp.method=='dol'?'selected':''}>DOL (4–8×FLA)</option>
+          <option value="star_delta" ${mp.method=='star_delta'?'selected':''}>Star-Delta (÷3)</option>
+          <option value="soft" ${mp.method=='soft'?'selected':''}>Soft Starter (1.75×)</option>
+          <option value="vfd" ${mp.method=='vfd'?'selected':''}>VFD (≈1×FLA)</option>
+        </select>
+      </div>
+      <button onclick="applyMotorConfig('${c.id}')" style="width:100%;padding:4px;border-radius:3px;border:1px solid rgba(74,158,255,.4);background:rgba(74,158,255,.1);color:#4a9eff;font-size:9.5px;font-family:var(--font-mono);cursor:pointer">Apply Config</button>
+    </div>`;
+  }
+
+  // MCB trip reason
+  if((c.type==='mcb'||c.type==='mcb2p') && c.state.tripped_fault){
+    const col = c.state.tripped_fault==='SHORT'?'#ff4422':c.state.tripped_fault==='EARTH'?'#f39c12':'#e07b3a';
+    h+=`<div style="margin-top:8px;padding:6px;background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);border-radius:4px">
+      <div style="font-size:9px;color:${col};font-family:var(--font-mono);font-weight:700">⛔ TRIPPED: ${c.state.tripped_fault}</div>
+      <div style="font-size:9px;color:var(--tx1);margin-top:3px">Click breaker to reset</div>
+    </div>`;
+  }
+
+  insp.innerHTML = h;
+}
+
+function updateStats(){
+  document.getElementById('st-c').textContent=Object.keys(comps).length;
+  document.getElementById('st-w').textContent=wires.length;
+}
+
+function updateNetStats(){
+  // Count energised nets, faults
+  let energised=0, faultNets=0;
+  Object.values(nets).forEach(n=>{ if(n.V>0) energised++; if(n.isShort||n.isEarthFault) faultNets++; });
+  const el=document.getElementById('st-nets');
+  if(el) el.textContent=energised;
+  const fel=document.getElementById('st-faults');
+  if(fel){
+    fel.textContent=faultLog.length>0?faultCount:'0';
+    if(faultNets>0){ fel.style.color='#ff4422'; fel.parentElement.style.animation='blink 0.4s step-end infinite'; }
+    else { fel.style.color='var(--cyan)'; fel.parentElement.style.animation=''; }
+  }
+  // Update motor status in statusbar
+  const mel=document.getElementById('st-motor');
+  if(mel){
+    let motorStr='—';
+    Object.keys(comps).forEach(cid=>{
+      const c=comps[cid];
+      if(c.type==='motor_3ph'&&c.state.running){
+        const mp=motorParams[cid]||{};
+        const rpm=mp.rpm||c.state.rpm||0;
+        const dir=c.state.dir||'CW';
+        const inrush=(motorInrush[cid]||0)>0;
+        motorStr=`${dir} ${rpm}rpm${inrush?' ⚡':''}`;
+      }
+    });
+    mel.textContent=motorStr;
+    mel.style.color=motorStr==='—'?'var(--tx2)':'#00ffaa';
+  }
+}
+
+/* ========================================================================
+   MOTOR CONFIG APPLY
+   ====================================================================== */
+function applyMotorConfig(cid){
+  const kWsel=document.getElementById('mcfg-kw');
+  const polesSel=document.getElementById('mcfg-poles');
+  const methodSel=document.getElementById('mcfg-method');
+  if(!kWsel||!polesSel||!methodSel) return;
+  const kW=parseFloat(kWsel.value);
+  const poles=parseInt(polesSel.value);
+  const method=methodSel.value;
+  const eta=0.85, pf=0.85, slip=0.04, freq=50;
+  const fla=calcMotorFLA(kW,400,eta,pf);
+  motorParams[cid]={kW,poles,freq,eta,pf,slip,fla,
+    syncRpm:syncRPM(poles,freq),
+    rpm:fullLoadRPM(poles,freq,slip),
+    method};
+  // Update overload relay FLA label if one is wired to this motor
+  addFaultLog([{level:'warn',
+    msg:`ℹ Motor ${cid} configured: ${kW}kW, ${poles}p, FLA=${fla.toFixed(1)}A, Ns=${syncRPM(poles,freq)}rpm, Start: ${method.toUpperCase()}`
+  }]);
+  updateInspector();
+}
+
+/* ========================================================================
+   TOOLBAR
+   ====================================================================== */
+btnWire.addEventListener('click',()=>{
+  wireMode=!wireMode;
+  if(wireMode && delWireMode){ delWireMode=false; document.getElementById('btn-del-wire').classList.remove('on'); hoveredWire=null; redrawWires(); }
+  btnWire.classList.toggle('on',wireMode);
+  btnWire.textContent=wireMode?'✕ Cancel Wire':'🔗 Wire Mode';
+  if(!wireMode&&wStart){wStart.el.classList.remove('active');wStart=null;clearPrev();}
+  WS.style.cursor=wireMode?'crosshair':'default';
+});
+
+document.getElementById('btn-del-wire').addEventListener('click',()=>{
+  delWireMode=!delWireMode;
+  const btn=document.getElementById('btn-del-wire');
+  btn.classList.toggle('on',delWireMode);
+  btn.textContent=delWireMode?'✕ Exit Delete Wire':'✂ Delete Wire';
+  WS.style.cursor=delWireMode?'crosshair':'default';
+  // Enable pointer-events on wire layer so hit zones work
+  document.getElementById('wire-layer').classList.toggle('interactive',delWireMode);
+  hoveredWire=null;
+  if(delWireMode&&wireMode){ wireMode=false; btnWire.classList.remove('on'); btnWire.textContent='🔗 Wire Mode'; if(wStart){wStart.el.classList.remove('active');wStart=null;clearPrev();} }
+  redrawWires();
+});
+
+btnDuct.addEventListener('click',()=>{
+  ductOpen=!ductOpen;
+  btnDuct.classList.toggle('lid-open',ductOpen);
+  btnDuct.textContent=ductOpen?'📦 Close Duct Lid':'📦 Open Duct Lid';
+  ductBadge.textContent='🗂 Duct: '+(ductOpen?'OPEN':'CLOSED');
+  ductBadge.className='badge '+(ductOpen?'b-cyan':'b-blue');
+  drawDucts();redrawWires();
+});
+
+btnSim.addEventListener('click',()=>{
+  simRun=!simRun;
+  sdot.classList.toggle('run',simRun);
+  slbl.textContent=simRun?'Running':'Stopped';
+  btnSim.textContent=simRun?'■ Stop Sim':'▶ Run Sim';
+  document.getElementById('st-s').textContent=simRun?'RUNNING':'STOPPED';
+  if(simRun){
+    // clear I²t accumulators on start
+    Object.keys(I2t).forEach(k=>delete I2t[k]);
+    simTick=setInterval(simStep,80);
+  } else {
+    clearInterval(simTick);
+    // Full state reset — no stale voltages or I²t left over
+    Object.values(comps).forEach(c=>{
+      c.state=JSON.parse(JSON.stringify(DEFS[c.type].defState));
+      engine.redraw(c.id);
+    });
+    Object.keys(nets).forEach(k=>delete nets[k]);
+    Object.keys(nodeNet).forEach(k=>delete nodeNet[k]);
+    Object.keys(I2t).forEach(k=>delete I2t[k]);
+    Object.keys(motorInrush).forEach(k=>delete motorInrush[k]);
+    wSlot={}; // reset wire slot assignments
+    hoveredWire=null;
+    redrawWires();drawDucts();updateInspector();updateNetStats();
+  }
+});
+
+// Clear faults button
+document.getElementById('btn-clr-faults').addEventListener('click',()=>{
+  faultLog=[];faultCount=0;updateFaultPanel();
+  document.getElementById('st-faults').style.color='var(--cyan)';
+});
+
+document.getElementById('btn-del').addEventListener('click',()=>{
+  if(!selComp)return;
+  // Remove all wires connected to this component and their slots
+  wires.filter(w=>w.from.cid===selComp||w.to.cid===selComp).forEach(w=>delete wSlot[w.id]);
+  wires=wires.filter(w=>w.from.cid!==selComp&&w.to.cid!==selComp);
+  delete comps[selComp];
+  delete nodeNet[selComp];
+  const el=document.getElementById('comp-'+selComp);if(el)el.remove();
+  selComp=null;highlightSel();
+  // Force full net rebuild to remove stale state
+  Object.keys(nets).forEach(k=>delete nets[k]);
+  Object.keys(nodeNet).forEach(k=>delete nodeNet[k]);
+  redrawWires();drawDucts();updateInspector();updateStats();
+  if(Object.keys(comps).length===0)hint.style.display='';
+});
+
+document.getElementById('btn-clr').addEventListener('click',()=>{
+  if(simRun)btnSim.click();
+  if(delWireMode)document.getElementById('btn-del-wire').click();
+  Object.keys(comps).forEach(id=>{const el=document.getElementById('comp-'+id);if(el)el.remove();});
+  comps={};wires=[];wSlot={};faultLog=[];faultCount=0;
+  Object.keys(nets).forEach(k=>delete nets[k]);
+  Object.keys(nodeNet).forEach(k=>delete nodeNet[k]);
+  redrawWires();drawDucts();renderDinRails();updateInspector();updateStats();updateFaultPanel();
+  hint.style.display='';
+});
+
+document.querySelectorAll('.wdot').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.wdot').forEach(b=>b.classList.remove('sel'));
+    btn.classList.add('sel');wColor=btn.dataset.color;
+  });
+});
+
+canvas.addEventListener('click',e=>{if(e.target===canvas){selComp=null;highlightSel();updateInspector();}});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Delete'&&selComp)document.getElementById('btn-del').click();
+  if((e.key==='w'||e.key==='W')&&!e.ctrlKey&&!e.metaKey)btnWire.click();
+  if((e.key==='d'||e.key==='D')&&!e.ctrlKey&&!e.metaKey)document.getElementById('btn-del-wire').click();
+  if(e.key==='Escape'){
+    if(wireMode)btnWire.click();
+    if(delWireMode)document.getElementById('btn-del-wire').click();
+    selComp=null;highlightSel();updateInspector();
+  }
+});
+
+/* DRAG FROM PALETTE */
+document.querySelectorAll('.pi').forEach(item=>{
+  item.addEventListener('dragstart',e=>e.dataTransfer.setData('type',item.dataset.type));
+});
+WS.addEventListener('dragover',e=>e.preventDefault());
+WS.addEventListener('drop',e=>{
+  e.preventDefault();
+  const type=e.dataTransfer.getData('type');if(!type||!DEFS[type])return;
+  const r=WS.getBoundingClientRect();const d=DEFS[type];
+  spawnComp(type,Math.max(0,e.clientX-r.left-d.w/2),Math.max(0,e.clientY-r.top-d.h/2));
+});
+
+/* INIT */
+window.addEventListener('resize',()=>{drawDucts();redrawWires();renderDinRails();});
+setTimeout(()=>{renderDinRails();drawDucts();redrawWires();},60);
+
+/* ========================================================================
+   DIN RAIL CONFIG MODAL
+   ====================================================================== */
+(function(){
+  const overlay  = document.getElementById('din-modal-overlay');
+  const list     = document.getElementById('din-rails-list');
+  const btnCfg   = document.getElementById('btn-din-cfg');
+  const btnCancel= document.getElementById('din-modal-cancel');
+  const btnApply = document.getElementById('din-modal-apply');
+  const btnAdd   = document.getElementById('btn-add-rail');
+
+  let draft = []; // working copy while modal is open
+
+  function mmToPx(mm){ return Math.round(mm * 3.7795); }
+  function pxToMm(px){ return Math.round(px / 3.7795); }
+
+  // Standard TS-35 DIN rail lengths in mm
+  const PRESETS = [180,200,250,300,350,400,450,500,600];
+
+  function renderList(){
+    list.innerHTML = '';
+    draft.forEach((r,i)=>{
+      const row = document.createElement('div');
+      row.className = 'din-rail-row';
+
+      const panel = document.getElementById('panel');
+      const maxW  = panel ? panel.offsetWidth - 28 : 800;
+      const curW  = r.length > 0 ? r.length : maxW;
+
+      row.innerHTML = `
+        <span class="din-rn">R${i+1}</span>
+        <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="din-lbl" style="font-size:9px;color:var(--tx2);min-width:28px;">Y pos</span>
+            <input type="range" class="r-ypos" min="20" max="700" step="1" value="${r.y}" style="flex:1;accent-color:var(--blue)">
+            <input type="number" class="n-ypos" min="20" max="700" value="${r.y}" style="width:52px;background:var(--bg3);border:1px solid var(--bd1);border-radius:3px;color:var(--tx0);font-family:var(--font-mono);font-size:10px;padding:2px 5px;text-align:right;">
+            <span style="font-size:9px;color:var(--tx2);font-family:var(--font-mono)">px</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="din-lbl" style="font-size:9px;color:var(--tx2);min-width:28px;">Length</span>
+            <input type="range" class="r-len" min="100" max="${maxW}" step="5" value="${curW}" style="flex:1;accent-color:var(--cyan)">
+            <input type="number" class="n-len" min="100" max="${maxW}" value="${curW}" style="width:52px;background:var(--bg3);border:1px solid var(--bd1);border-radius:3px;color:var(--tx0);font-family:var(--font-mono);font-size:10px;padding:2px 5px;text-align:right;">
+            <span style="font-size:9px;color:var(--tx2);font-family:var(--font-mono)">px</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+            <span style="font-size:8.5px;color:var(--tx2);font-family:var(--font-mono);">Presets:</span>
+            ${PRESETS.map(mm=>`<button class="preset-btn" data-mm="${mm}" style="font-size:8px;padding:1px 5px;border-radius:3px;border:1px solid var(--bd1);background:var(--bg3);color:var(--tx1);cursor:pointer;font-family:var(--font-mono);">${mm}mm</button>`).join('')}
+            <button class="preset-btn" data-full="1" style="font-size:8px;padding:1px 5px;border-radius:3px;border:1px solid rgba(74,158,255,.3);background:rgba(74,158,255,.08);color:var(--blue);cursor:pointer;font-family:var(--font-mono);">Full</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span style="font-size:9px;color:var(--tx2);font-family:var(--font-mono)">Label:</span>
+            <input type="text" class="r-lbl" value="${r.label}" style="flex:1;background:var(--bg3);border:1px solid var(--bd1);border-radius:3px;color:var(--tx0);font-family:var(--font-mono);font-size:10px;padding:2px 6px;">
+          </div>
+        </div>
+        <button class="din-del" data-idx="${i}" title="Remove rail">×</button>
+      `;
+
+      // Sync range ↔ number for Y
+      const rY = row.querySelector('.r-ypos'), nY = row.querySelector('.n-ypos');
+      rY.addEventListener('input',()=>{ nY.value=rY.value; draft[i].y=+rY.value; });
+      nY.addEventListener('input',()=>{ rY.value=nY.value; draft[i].y=+nY.value; });
+
+      // Sync range ↔ number for Length
+      const rL = row.querySelector('.r-len'), nL = row.querySelector('.n-len');
+      rL.addEventListener('input',()=>{ nL.value=rL.value; draft[i].length=+rL.value; });
+      nL.addEventListener('input',()=>{ rL.value=nL.value; draft[i].length=+nL.value; });
+
+      // Label
+      row.querySelector('.r-lbl').addEventListener('input',ev=>draft[i].label=ev.target.value);
+
+      // Preset buttons
+      row.querySelectorAll('.preset-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          let px;
+          if(btn.dataset.full){ px = 0; } // 0 = full panel width
+          else { px = mmToPx(+btn.dataset.mm); }
+          draft[i].length = px;
+          const displayW = px > 0 ? px : (panel ? panel.offsetWidth-28 : 800);
+          rL.value = displayW; nL.value = displayW;
+        });
+      });
+
+      // Delete
+      row.querySelector('.din-del').addEventListener('click',()=>{
+        draft.splice(i,1); renderList();
+      });
+
+      list.appendChild(row);
+    });
+  }
+
+  btnCfg.addEventListener('click',()=>{
+    // Deep copy current config into draft
+    draft = dinRails.map(r=>({...r}));
+    renderList();
+    overlay.classList.add('open');
+  });
+
+  btnAdd.addEventListener('click',()=>{
+    const lastY = draft.length ? draft[draft.length-1].y + 138 : 54;
+    draft.push({ id:'dr'+(Date.now()), y:Math.min(lastY,700), length:0, label:'Rail '+(draft.length+1) });
+    renderList();
+  });
+
+  btnCancel.addEventListener('click',()=>overlay.classList.remove('open'));
+
+  btnApply.addEventListener('click',()=>{
+    dinRails = draft.map(r=>({...r}));
+    overlay.classList.remove('open');
+    renderDinRails();
+    drawDucts();
+    redrawWires();
+  });
+
+  // Close on overlay click
+  overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.classList.remove('open'); });
+})();
+</script>
+</body>
+</html>
